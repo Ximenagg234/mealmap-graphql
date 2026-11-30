@@ -1,0 +1,29 @@
+# Plan semanal. Usa los fragmentos de fragments.graphql
+
+mutation GenerateMealPlan {
+  generateMealPlan { ...MealPlanFields }
+}
+
+query CurrentMealPlan {
+  currentMealPlan { ...MealPlanFields }
+}
+
+query MealPlans($page: PaginationInput) {
+  mealPlans(paginationInput: $page) { ...MealPlanFields }
+}
+
+query MealPlan($id: ID!) {
+  mealPlan(id: $id) { ...MealPlanFields }
+}
+
+query ShoppingList($id: ID) {
+  shoppingList(mealPlanId: $id) { ...ShoppingFields }
+}
+
+mutation UpdateMealPlanEntry($input: UpdateMealPlanEntryInput!) {
+  updateMealPlanEntry(updateMealPlanEntryInput: $input) { ...MealPlanFields }
+}
+
+mutation RemoveMealPlan($id: ID!) {
+  removeMealPlan(id: $id)
+}

@@ -1,0 +1,2595 @@
+{
+  "info": {
+    "name": "MealMap GraphQL",
+    "description": "Ejecutar las carpetas en orden. Cada petición guarda los tokens e ids que usan las siguientes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Un identificador por corrida permite repetir la colección sin chocar con datos anteriores",
+          "if (pm.info.requestName === 'runSeed' || !pm.collectionVariables.get('runId')) {",
+          "  const runId = Date.now().toString(36);",
+          "  pm.collectionVariables.set('runId', runId);",
+          "  pm.collectionVariables.set('email', `usuario-${runId}@example.com`);",
+          "  pm.collectionVariables.set('otherEmail', `invitado-${runId}@example.com`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "Demo-Pass-123"
+    },
+    {
+      "key": "otherEmail",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "otherId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "ingredientId",
+      "value": ""
+    },
+    {
+      "key": "recipeId",
+      "value": ""
+    },
+    {
+      "key": "mealPlanId",
+      "value": ""
+    },
+    {
+      "key": "entryId",
+      "value": ""
+    },
+    {
+      "key": "planRecipeId",
+      "value": ""
+    },
+    {
+      "key": "fridgeIngredientId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "runSeed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-seed-key",
+                "value": "{{seedKey}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RunSeed {\n  runSeed {\n    categories { ...SeedFields }\n    ingredients { ...SeedFields }\n    recipes { ...SeedFields }\n    admin { ...SeedFields }\n  }\n}\n\nfragment SeedFields on SeedCounter {\n  created\n  skipped\n}",
+                "variables": ""
+              }
+            },
+            "description": "Carga el catálogo. Requiere la llave del seed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve runSeed', () => pm.expect(body.data.runSeed).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login (superadmin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(loginInput: $input) { accessToken }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{adminEmail}}\",\n    \"password\": \"{{adminPassword}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve login', () => pm.expect(body.data.login).to.not.be.undefined);",
+                  "pm.collectionVariables.set('adminToken', body?.data?.login?.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "signup",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: SignupInput!) {\n  signup(signupInput: $input) { ...UserFields }\n}\n\nfragment UserFields on User {\n  ...UserBasic\n  twoFAEnabled\n  createdAt\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve signup', () => pm.expect(body.data.signup).to.not.be.undefined);",
+                  "pm.collectionVariables.set('userId', body?.data?.signup?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "signup - email repetido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: SignupInput!) {\n  signup(signupInput: $input) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde CONFLICT', () => pm.expect(body.errors[0].extensions.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "signup - datos inválidos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Signup($input: SignupInput!) {\n  signup(signupInput: $input) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"no-es-email\",\n    \"password\": \"1\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde BAD_REQUEST', () => pm.expect(body.errors[0].extensions.code).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login (usuario)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(loginInput: $input) { accessToken }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve login', () => pm.expect(body.data.login).to.not.be.undefined);",
+                  "pm.collectionVariables.set('userToken', body?.data?.login?.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login - contraseña incorrecta",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(loginInput: $input) { accessToken }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"incorrecta123\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde UNAUTHENTICATED', () => pm.expect(body.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "me",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me { ...UserFields }\n}\n\nfragment UserFields on User {\n  ...UserBasic\n  twoFAEnabled\n  createdAt\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve me', () => pm.expect(body.data.me).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "me - sin token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde UNAUTHENTICATED', () => pm.expect(body.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "users",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Users($page: PaginationInput) {\n  users(paginationInput: $page) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"page\": {\n    \"limit\": 5,\n    \"skip\": 0\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve users', () => pm.expect(body.data.users).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createUser",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateUser($input: CreateUserInput!) {\n  createUser(createUserInput: $input) { ...UserFields }\n}\n\nfragment UserFields on User {\n  ...UserBasic\n  twoFAEnabled\n  createdAt\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{otherEmail}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve createUser', () => pm.expect(body.data.createUser).to.not.be.undefined);",
+                  "pm.collectionVariables.set('otherId', body?.data?.createUser?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createUser - rol insuficiente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateUser($input: CreateUserInput!) {\n  createUser(createUserInput: $input) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"otro@example.com\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde FORBIDDEN', () => pm.expect(body.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query User($id: ID!) {\n  user(id: $id) { ...UserFields }\n}\n\nfragment UserFields on User {\n  ...UserBasic\n  twoFAEnabled\n  createdAt\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"id\": \"{{otherId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve user', () => pm.expect(body.data.user).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "user - no existe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query User($id: ID!) {\n  user(id: $id) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"id\": \"00000000-0000-4000-8000-000000000000\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde NOT_FOUND', () => pm.expect(body.errors[0].extensions.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateUser",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateUser($input: UpdateUserInput!) {\n  updateUser(updateUserInput: $input) { ...UserFields }\n}\n\nfragment UserFields on User {\n  ...UserBasic\n  twoFAEnabled\n  createdAt\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{otherId}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateUser', () => pm.expect(body.data.updateUser).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateUserRole",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateUserRole($id: ID!, $role: Role!) {\n  updateUserRole(id: $id, role: $role) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": "{\n  \"id\": \"{{otherId}}\",\n  \"role\": \"USER\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateUserRole', () => pm.expect(body.data.updateUserRole).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login (segundo usuario)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($input: LoginInput!) {\n  login(loginInput: $input) { accessToken }\n}",
+                "variables": "{\n  \"input\": {\n    \"email\": \"{{otherEmail}}\",\n    \"password\": \"{{password}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve login', () => pm.expect(body.data.login).to.not.be.undefined);",
+                  "pm.collectionVariables.set('otherToken', body?.data?.login?.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateMyMacros",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMyMacros($input: UpdateMacrosInput!) {\n  updateMyMacros(updateMacrosInput: $input) { ...MacroFields }\n}\n\nfragment MacroFields on Macros {\n  dailyCalories\n  dailyProtein\n  dailyCarbs\n  dailyFat\n}",
+                "variables": "{\n  \"input\": {\n    \"dailyCalories\": 2000,\n    \"dailyProtein\": 150,\n    \"dailyCarbs\": 200,\n    \"dailyFat\": 67\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateMyMacros', () => pm.expect(body.data.updateMyMacros).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "createCategory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateCategory($input: CreateCategoryInput!) {\n  createCategory(createCategoryInput: $input) { ...CategoryFields }\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"Categoría {{runId}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve createCategory', () => pm.expect(body.data.createCategory).to.not.be.undefined);",
+                  "pm.collectionVariables.set('categoryId', body?.data?.createCategory?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "categories",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Categories($page: PaginationInput) {\n  categories(paginationInput: $page) { ...CategoryFields }\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"page\": {\n    \"limit\": 10\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve categories', () => pm.expect(body.data.categories).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "category",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Category($id: ID!) {\n  category(id: $id) { ...CategoryFields }\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"id\": \"{{categoryId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve category', () => pm.expect(body.data.category).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateCategory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateCategory($input: UpdateCategoryInput!) {\n  updateCategory(updateCategoryInput: $input) { ...CategoryFields }\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{categoryId}}\",\n    \"name\": \"Renombrada {{runId}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateCategory', () => pm.expect(body.data.updateCategory).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createIngredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateIngredient($input: CreateIngredientInput!) {\n  createIngredient(createIngredientInput: $input) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"Ingrediente {{runId}}\",\n    \"caloriesPer100g\": 100,\n    \"proteinPer100g\": 10,\n    \"carbsPer100g\": 10,\n    \"fatPer100g\": 2\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve createIngredient', () => pm.expect(body.data.createIngredient).to.not.be.undefined);",
+                  "pm.collectionVariables.set('ingredientId', body?.data?.createIngredient?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createIngredient - valor fuera de rango",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateIngredient($input: CreateIngredientInput!) {\n  createIngredient(createIngredientInput: $input) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"Inválido\",\n    \"caloriesPer100g\": -5,\n    \"proteinPer100g\": 0,\n    \"carbsPer100g\": 0,\n    \"fatPer100g\": 0\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde BAD_REQUEST', () => pm.expect(body.errors[0].extensions.code).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ingredients",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Ingredients($filter: IngredientFilterInput, $page: PaginationInput) {\n  ingredients(filterInput: $filter, paginationInput: $page) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"filter\": {\n    \"search\": \"pollo\"\n  },\n  \"page\": {\n    \"limit\": 5\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve ingredients', () => pm.expect(body.data.ingredients).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ingredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Ingredient($id: ID!) {\n  ingredient(id: $id) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"id\": \"{{ingredientId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve ingredient', () => pm.expect(body.data.ingredient).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateIngredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateIngredient($input: UpdateIngredientInput!) {\n  updateIngredient(updateIngredientInput: $input) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{ingredientId}}\",\n    \"gramsPerUnit\": 30\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateIngredient', () => pm.expect(body.data.updateIngredient).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "createRecipe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateRecipe($input: CreateRecipeInput!) {\n  createRecipe(createRecipeInput: $input) { ...RecipeDetail }\n}\n\nfragment RecipeDetail on Recipe {\n  ...RecipeSummary\n  description\n  category {\n    ...CategoryFields\n  }\n  ingredients {\n    quantity\n    unit\n    ingredient {\n      id\n      name\n    }\n  }\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"Receta {{runId}}\",\n    \"prepTimeMinutes\": 15,\n    \"servingSize\": 2,\n    \"categoryId\": \"{{categoryId}}\",\n    \"ingredients\": [\n      {\n        \"ingredientId\": \"{{ingredientId}}\",\n        \"quantity\": 200,\n        \"unit\": \"GRAMS\"\n      }\n    ]\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve createRecipe', () => pm.expect(body.data.createRecipe).to.not.be.undefined);",
+                  "pm.collectionVariables.set('recipeId', body?.data?.createRecipe?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "recipes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Recipes($filter: RecipeFilterInput, $page: PaginationInput) {\n  recipes(filterInput: $filter, paginationInput: $page) { ...RecipeDetail }\n}\n\nfragment RecipeDetail on Recipe {\n  ...RecipeSummary\n  description\n  category {\n    ...CategoryFields\n  }\n  ingredients {\n    quantity\n    unit\n    ingredient {\n      id\n      name\n    }\n  }\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"filter\": {\n    \"maxPrepTime\": 30\n  },\n  \"page\": {\n    \"limit\": 3\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve recipes', () => pm.expect(body.data.recipes).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "recipe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Recipe($id: ID!) {\n  recipe(id: $id) { ...RecipeDetail }\n}\n\nfragment RecipeDetail on Recipe {\n  ...RecipeSummary\n  description\n  category {\n    ...CategoryFields\n  }\n  ingredients {\n    quantity\n    unit\n    ingredient {\n      id\n      name\n    }\n  }\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"id\": \"{{recipeId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve recipe', () => pm.expect(body.data.recipe).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateRecipe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateRecipe($input: UpdateRecipeInput!) {\n  updateRecipe(updateRecipeInput: $input) { ...RecipeDetail }\n}\n\nfragment RecipeDetail on Recipe {\n  ...RecipeSummary\n  description\n  category {\n    ...CategoryFields\n  }\n  ingredients {\n    quantity\n    unit\n    ingredient {\n      id\n      name\n    }\n  }\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"input\": {\n    \"id\": \"{{recipeId}}\",\n    \"servingSize\": 4\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateRecipe', () => pm.expect(body.data.updateRecipe).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeCategory - en uso",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveCategory($id: ID!) {\n  removeCategory(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{categoryId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde CONFLICT', () => pm.expect(body.errors[0].extensions.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeRecipe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveRecipe($id: ID!) {\n  removeRecipe(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{recipeId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeRecipe', () => pm.expect(body.data.removeRecipe).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeIngredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveIngredient($id: ID!) {\n  removeIngredient(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{ingredientId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeIngredient', () => pm.expect(body.data.removeIngredient).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeCategory",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveCategory($id: ID!) {\n  removeCategory(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{categoryId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeCategory', () => pm.expect(body.data.removeCategory).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Plan semanal",
+      "item": [
+        {
+          "name": "generateMealPlan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation GenerateMealPlan {\n  generateMealPlan { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve generateMealPlan', () => pm.expect(body.data.generateMealPlan).to.not.be.undefined);",
+                  "pm.collectionVariables.set('mealPlanId', body?.data?.generateMealPlan?.id);",
+                  "pm.collectionVariables.set('entryId', body?.data?.generateMealPlan?.days?.[0]?.meals?.[0]?.id);",
+                  "pm.collectionVariables.set('planRecipeId', body?.data?.generateMealPlan?.days?.[1]?.meals?.[0]?.recipe?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "currentMealPlan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query CurrentMealPlan {\n  currentMealPlan { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve currentMealPlan', () => pm.expect(body.data.currentMealPlan).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "mealPlans",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MealPlans($page: PaginationInput) {\n  mealPlans(paginationInput: $page) { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": "{\n  \"page\": {\n    \"limit\": 5\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve mealPlans', () => pm.expect(body.data.mealPlans).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "mealPlan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MealPlan($id: ID!) {\n  mealPlan(id: $id) { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": "{\n  \"id\": \"{{mealPlanId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve mealPlan', () => pm.expect(body.data.mealPlan).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "mealPlan - plan ajeno",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MealPlan($id: ID!) {\n  mealPlan(id: $id) { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": "{\n  \"id\": \"{{mealPlanId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde FORBIDDEN', () => pm.expect(body.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "shoppingList",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query ShoppingList($id: ID) {\n  shoppingList(mealPlanId: $id) { ...ShoppingFields }\n}\n\nfragment ShoppingFields on ShoppingList {\n  weekStartDate\n  items {\n    ingredientId\n    name\n    quantity\n    unit\n    label\n  }\n}",
+                "variables": "{\n  \"id\": \"{{mealPlanId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve shoppingList', () => pm.expect(body.data.shoppingList).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "updateMealPlanEntry",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateMealPlanEntry($input: UpdateMealPlanEntryInput!) {\n  updateMealPlanEntry(updateMealPlanEntryInput: $input) { ...MealPlanFields }\n}\n\nfragment MealPlanFields on MealPlan {\n  id\n  weekStartDate\n  owner {\n    ...UserBasic\n  }\n  days {\n    dayOfWeek\n    totals {\n      calories\n      protein\n      carbs\n      fat\n    }\n    meals {\n      id\n      mealType\n      recipe {\n        ...RecipeSummary\n      }\n    }\n  }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}\n\nfragment RecipeSummary on Recipe {\n  id\n  name\n  prepTimeMinutes\n  servingSize\n  calories\n  protein\n  carbs\n  fat\n}",
+                "variables": "{\n  \"input\": {\n    \"entryId\": \"{{entryId}}\",\n    \"recipeId\": \"{{planRecipeId}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve updateMealPlanEntry', () => pm.expect(body.data.updateMealPlanEntry).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeMealPlan - plan ajeno",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveMealPlan($id: ID!) {\n  removeMealPlan(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{mealPlanId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde FORBIDDEN', () => pm.expect(body.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeMealPlan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveMealPlan($id: ID!) {\n  removeMealPlan(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{mealPlanId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeMealPlan', () => pm.expect(body.data.removeMealPlan).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nevera",
+      "item": [
+        {
+          "name": "ingredients (elegir uno)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Ingredients($page: PaginationInput) {\n  ingredients(paginationInput: $page) { ...IngredientFields }\n}\n\nfragment IngredientFields on Ingredient {\n  id\n  name\n  caloriesPer100g\n  proteinPer100g\n  carbsPer100g\n  fatPer100g\n  gramsPerUnit\n}",
+                "variables": "{\n  \"page\": {\n    \"limit\": 1\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve ingredients', () => pm.expect(body.data.ingredients).to.not.be.undefined);",
+                  "pm.collectionVariables.set('fridgeIngredientId', body?.data?.ingredients?.[0]?.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "addFridgeIngredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddFridgeIngredient($input: AddFridgeIngredientInput!) {\n  addFridgeIngredient(addFridgeIngredientInput: $input) { ...FridgeFields }\n}\n\nfragment FridgeFields on FridgeItem {\n  ingredientId\n  name\n}",
+                "variables": "{\n  \"input\": {\n    \"ingredientId\": \"{{fridgeIngredientId}}\"\n  }\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve addFridgeIngredient', () => pm.expect(body.data.addFridgeIngredient).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "fridge",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Fridge {\n  fridge { ...FridgeFields }\n}\n\nfragment FridgeFields on FridgeItem {\n  ingredientId\n  name\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve fridge', () => pm.expect(body.data.fridge).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "fridge - como superadmin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Fridge {\n  fridge { ...FridgeFields }\n}\n\nfragment FridgeFields on FridgeItem {\n  ingredientId\n  name\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde FORBIDDEN', () => pm.expect(body.errors[0].extensions.code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "fridgeSuggestions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query FridgeSuggestions($maxMissing: Int) {\n  fridgeSuggestions(maxMissing: $maxMissing) {\n    canPrepare\n    matchedIngredients\n    totalIngredients\n    missingIngredients { id name }\n    recipe { id name category { ...CategoryFields } }\n  }\n}\n\nfragment CategoryFields on Category {\n  id\n  name\n}",
+                "variables": "{\n  \"maxMissing\": 3\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve fridgeSuggestions', () => pm.expect(body.data.fridgeSuggestions).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeFridgeIngredient",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveFridgeIngredient($id: ID!) {\n  removeFridgeIngredient(ingredientId: $id)\n}",
+                "variables": "{\n  \"id\": \"{{fridgeIngredientId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeFridgeIngredient', () => pm.expect(body.data.removeFridgeIngredient).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cierre",
+      "item": [
+        {
+          "name": "enableTwoFactor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation EnableTwoFactor {\n  enableTwoFactor { secret otpauthUrl qrCode }\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve enableTwoFactor', () => pm.expect(body.data.enableTwoFactor).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifyTwoFactor - código con formato inválido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation VerifyTwoFactor($input: VerifyTwoFactorInput!) {\n  verifyTwoFactor(verifyTwoFactorInput: $input)\n}",
+                "variables": "{\n  \"input\": {\n    \"code\": \"abc\"\n  }\n}"
+              }
+            },
+            "description": "Para activar de verdad, escanea el QR y envía el código de 6 dígitos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde BAD_REQUEST', () => pm.expect(body.errors[0].extensions.code).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "removeUser",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation RemoveUser($id: ID!) {\n  removeUser(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{otherId}}\"\n}"
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve removeUser', () => pm.expect(body.data.removeUser).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Logout {\n  logout\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Sin errores', () => pm.expect(body.errors, JSON.stringify(body.errors)).to.be.undefined);",
+                  "pm.test('Devuelve logout', () => pm.expect(body.data.logout).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "me - token revocado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            },
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Me {\n  me { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "variables": ""
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Responde UNAUTHENTICATED', () => pm.expect(body.errors[0].extensions.code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

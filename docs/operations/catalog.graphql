@@ -1,0 +1,61 @@
+# Catálogo. Usa los fragmentos de fragments.graphql
+
+mutation CreateCategory($input: CreateCategoryInput!) {
+  createCategory(createCategoryInput: $input) { ...CategoryFields }
+}
+
+query Categories($page: PaginationInput) {
+  categories(paginationInput: $page) { ...CategoryFields }
+}
+
+query Category($id: ID!) {
+  category(id: $id) { ...CategoryFields }
+}
+
+mutation UpdateCategory($input: UpdateCategoryInput!) {
+  updateCategory(updateCategoryInput: $input) { ...CategoryFields }
+}
+
+mutation CreateIngredient($input: CreateIngredientInput!) {
+  createIngredient(createIngredientInput: $input) { ...IngredientFields }
+}
+
+query Ingredients($filter: IngredientFilterInput, $page: PaginationInput) {
+  ingredients(filterInput: $filter, paginationInput: $page) { ...IngredientFields }
+}
+
+query Ingredient($id: ID!) {
+  ingredient(id: $id) { ...IngredientFields }
+}
+
+mutation UpdateIngredient($input: UpdateIngredientInput!) {
+  updateIngredient(updateIngredientInput: $input) { ...IngredientFields }
+}
+
+mutation CreateRecipe($input: CreateRecipeInput!) {
+  createRecipe(createRecipeInput: $input) { ...RecipeDetail }
+}
+
+query Recipes($filter: RecipeFilterInput, $page: PaginationInput) {
+  recipes(filterInput: $filter, paginationInput: $page) { ...RecipeDetail }
+}
+
+query Recipe($id: ID!) {
+  recipe(id: $id) { ...RecipeDetail }
+}
+
+mutation UpdateRecipe($input: UpdateRecipeInput!) {
+  updateRecipe(updateRecipeInput: $input) { ...RecipeDetail }
+}
+
+mutation RemoveCategory($id: ID!) {
+  removeCategory(id: $id)
+}
+
+mutation RemoveRecipe($id: ID!) {
+  removeRecipe(id: $id)
+}
+
+mutation RemoveIngredient($id: ID!) {
+  removeIngredient(id: $id)
+}

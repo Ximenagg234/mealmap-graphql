@@ -1,0 +1,21 @@
+# Cierre. Usa los fragmentos de fragments.graphql
+
+mutation EnableTwoFactor {
+  enableTwoFactor { secret otpauthUrl qrCode }
+}
+
+mutation VerifyTwoFactor($input: VerifyTwoFactorInput!) {
+  verifyTwoFactor(verifyTwoFactorInput: $input)
+}
+
+mutation RemoveUser($id: ID!) {
+  removeUser(id: $id)
+}
+
+mutation Logout {
+  logout
+}
+
+query Me {
+  me { ...UserBasic }
+}

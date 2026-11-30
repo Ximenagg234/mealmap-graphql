@@ -1,0 +1,27 @@
+# Nevera. Usa los fragmentos de fragments.graphql
+
+query Ingredients($page: PaginationInput) {
+  ingredients(paginationInput: $page) { ...IngredientFields }
+}
+
+mutation AddFridgeIngredient($input: AddFridgeIngredientInput!) {
+  addFridgeIngredient(addFridgeIngredientInput: $input) { ...FridgeFields }
+}
+
+query Fridge {
+  fridge { ...FridgeFields }
+}
+
+query FridgeSuggestions($maxMissing: Int) {
+  fridgeSuggestions(maxMissing: $maxMissing) {
+    canPrepare
+    matchedIngredients
+    totalIngredients
+    missingIngredients { id name }
+    recipe { id name category { ...CategoryFields } }
+  }
+}
+
+mutation RemoveFridgeIngredient($id: ID!) {
+  removeFridgeIngredient(ingredientId: $id)
+}

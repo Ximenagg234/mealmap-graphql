@@ -1,0 +1,29 @@
+# Usuarios. Usa los fragmentos de fragments.graphql
+
+query Users($page: PaginationInput) {
+  users(paginationInput: $page) { ...UserBasic }
+}
+
+mutation CreateUser($input: CreateUserInput!) {
+  createUser(createUserInput: $input) { ...UserFields }
+}
+
+query User($id: ID!) {
+  user(id: $id) { ...UserFields }
+}
+
+mutation UpdateUser($input: UpdateUserInput!) {
+  updateUser(updateUserInput: $input) { ...UserFields }
+}
+
+mutation UpdateUserRole($id: ID!, $role: Role!) {
+  updateUserRole(id: $id, role: $role) { ...UserBasic }
+}
+
+mutation Login($input: LoginInput!) {
+  login(loginInput: $input) { accessToken }
+}
+
+mutation UpdateMyMacros($input: UpdateMacrosInput!) {
+  updateMyMacros(updateMacrosInput: $input) { ...MacroFields }
+}

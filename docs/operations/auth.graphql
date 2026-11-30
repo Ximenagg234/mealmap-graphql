@@ -1,0 +1,22 @@
+# Auth. Usa los fragmentos de fragments.graphql
+
+mutation RunSeed {
+  runSeed {
+    categories { ...SeedFields }
+    ingredients { ...SeedFields }
+    recipes { ...SeedFields }
+    admin { ...SeedFields }
+  }
+}
+
+mutation Login($input: LoginInput!) {
+  login(loginInput: $input) { accessToken }
+}
+
+mutation Signup($input: SignupInput!) {
+  signup(signupInput: $input) { ...UserFields }
+}
+
+query Me {
+  me { ...UserFields }
+}

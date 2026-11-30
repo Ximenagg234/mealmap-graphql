@@ -117,11 +117,11 @@ jobs:
       - name: Levantar la API en segundo plano
         run: nohup node dist/main > api.log 2>&1 &
 
-      # Espera hasta 60 s a que responda el documento de Swagger
+      # Espera hasta 60 s a que responda la comprobación de salud
       - name: Esperar a que la API responda
         run: |
           for _ in $(seq 1 30); do
-            if curl --silent --fail http://localhost:3000/api-json > /dev/null; then
+            if curl --silent --fail http://localhost:3000/health > /dev/null; then
               echo "API lista."
               exit 0
             fi
@@ -133,8 +133,8 @@ jobs:
 
       - name: Correr la colección de Postman
         run: >-
-          npx --yes newman@6 run postman/MealMap.postman_collection.json
-          -e postman/MealMap.postman_environment.json
+          npx --yes newman@6 run postman/MealMap-GraphQL.postman_collection.json
+          -e postman/MealMap-GraphQL.postman_environment.json
           --env-var baseUrl=http://localhost:3000
           --env-var seedKey="$SEED_KEY"
           --env-var adminEmail="$ADMIN_EMAIL"
