@@ -11,6 +11,7 @@ describe('RolesGuard', () => {
     ({
       getHandler: () => undefined,
       getClass: () => undefined,
+      getType: () => 'http',
       switchToHttp: () => ({ getRequest: () => ({ user }) }),
     }) as unknown as ExecutionContext;
 
@@ -47,6 +48,23 @@ describe('RolesGuard', () => {
     reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
 
     expect(guard.canActivate(contextWith({ role: Role.USER }))).toBe(false);
+  });
+
+  it('lee el usuario del contexto de GraphQL', () => {
+    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
+    const context = {
+      getHandler: () => undefined,
+      getClass: () => undefined,
+      getType: () => 'graphql',
+      getArgs: () => [
+        undefined,
+        {},
+        { req: { user: { role: Role.ADMIN } } },
+        undefined,
+      ],
+    } as unknown as ExecutionContext;
+
+    expect(guard.canActivate(context)).toBe(true);
   });
 
   it('niega si no hay usuario en la petición (falla cerrado)', () => {
