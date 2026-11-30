@@ -6,7 +6,7 @@ Inventario de los 31 endpoints REST de MealMap y la operación GraphQL que reemp
 
 **Estrategia de migración:** GraphQL se agrega junto a la API REST. Cada módulo retira sus rutas REST cuando sus operaciones GraphQL ya están probadas, así la aplicación sigue funcionando y el pipeline se mantiene en verde durante la transición.
 
-## Autenticación, usuarios y seed (responsable: Persona 1)
+## Autenticación, usuarios y seed
 
 | Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo |
 |---|---|---|---|---|
@@ -24,12 +24,13 @@ Operaciones nuevas que exige el enunciado y que no existen en REST:
 
 | Operación GraphQL | Tipo | Rol requerido |
 |---|---|---|
+| `me` | Query | Autenticado |
 | `user` | Query | Autenticado |
 | `createUser` | Mutation | `superadmin` |
 | `updateUser` | Mutation | `superadmin` |
 | `removeUser` | Mutation | `superadmin` |
 
-## Catálogo y nevera (responsable: Persona 2)
+## Catálogo y nevera
 
 | Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo |
 |---|---|---|---|---|
@@ -53,7 +54,7 @@ Operaciones nuevas que exige el enunciado y que no existen en REST:
 | `/fridge/suggestions` | GET | `user` | `fridgeSuggestions` | Query |
 | `/fridge/:ingredientId` | DELETE | `user` | `removeFridgeIngredient` | Mutation |
 
-## Plan semanal (responsable: Persona 3)
+## Plan semanal
 
 | Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo |
 |---|---|---|---|---|
