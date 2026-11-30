@@ -282,7 +282,12 @@ Las pruebas de integración usan la base `mealmap_test`, que se recrea sola; no 
 
 ## Despliegue
 
-Pendiente de publicar. La guía está en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+La API está publicada en Render, con la base de datos PostgreSQL en Neon:
+
+- GraphQL (Apollo Sandbox): <https://mealmap-graphql-api.onrender.com/graphql>
+- Estado: <https://mealmap-graphql-api.onrender.com/health>
+
+El servicio gratuito se duerme sin tráfico y la primera petición puede tardar cerca de un minuto. La guía está en [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
 ## Elementos no desarrollados y dificultades
 
