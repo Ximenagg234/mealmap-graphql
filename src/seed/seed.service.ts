@@ -8,10 +8,12 @@ import { Recipe } from '../recipes/entities/recipe.entity.js';
 import { hashPassword } from '../common/security/password.js';
 import { computeMacrosPerServing } from '../recipes/recipe-macros.js';
 import { User } from '../users/entities/user.entity.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { CATEGORIES } from './data/categories.data.js';
 import { INGREDIENTS, IngredientSeed } from './data/ingredients.data.js';
 import { RECIPES, RecipeSeed } from './data/recipes.data.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 interface Counter {
   created: number;
@@ -26,34 +28,38 @@ export interface SeedSummary {
 }
 
 @Injectable()
-export class SeedService {
+export class SeedService extends BaseService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
-  ) {}
+  ) {
+    super();
+  }
 
-  // Crea el superadmin de ADMIN_EMAIL si todavía no existe; devuelve si lo creó
+  // Crea el superadmin de SUPERADMIN_EMAIL si todavía no existe; devuelve si lo creó
+  @HandleErrors()
   async ensureSuperadmin(
     manager: EntityManager = this.dataSource.manager,
   ): Promise<boolean> {
     const email = this.config
-      .getOrThrow<string>('ADMIN_EMAIL')
+      .getOrThrow<string>('SUPERADMIN_EMAIL')
       .trim()
       .toLowerCase();
-    const password = this.config.getOrThrow<string>('ADMIN_PASSWORD');
+    const password = this.config.getOrThrow<string>('SUPERADMIN_PASSWORD');
 
     if (await manager.existsBy(User, { email })) return false;
     await manager.save(
       manager.create(User, {
         email,
         password: await hashPassword(password),
-        role: Role.SUPERADMIN,
+        role: ValidRoles.SUPERADMIN,
       }),
     );
     return true;
   }
 
   // Idempotente: crea solo lo que no existe y nunca sobrescribe datos existentes.
+  @HandleErrors()
   async run(): Promise<SeedSummary> {
     return this.dataSource.transaction(async (manager) => {
       const summary: SeedSummary = {

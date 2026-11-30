@@ -2,7 +2,7 @@ import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { CreateIngredientInput } from './dto/create-ingredient.input.js';
 import { IngredientFilterInput } from './dto/ingredient-filter.input.js';
 import { UpdateIngredientInput } from './dto/update-ingredient.input.js';
@@ -34,7 +34,7 @@ export class IngredientsResolver {
   }
 
   @Mutation(() => IngredientType, { name: 'createIngredient' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   createIngredient(
     @Args('createIngredientInput') input: CreateIngredientInput,
   ): Promise<IngredientType> {
@@ -42,7 +42,7 @@ export class IngredientsResolver {
   }
 
   @Mutation(() => IngredientType, { name: 'updateIngredient' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   updateIngredient(
     @Args('updateIngredientInput') { id, ...changes }: UpdateIngredientInput,
   ): Promise<IngredientType> {
@@ -50,7 +50,7 @@ export class IngredientsResolver {
   }
 
   @Mutation(() => Boolean, { name: 'removeIngredient' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   async removeIngredient(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
   ): Promise<boolean> {

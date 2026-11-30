@@ -10,8 +10,8 @@ describe('SuperadminBootstrap', () => {
       { get: (key: string) => values[key] } as unknown as ConfigService,
     );
   const configured = {
-    ADMIN_EMAIL: 'admin@mealmap.test',
-    ADMIN_PASSWORD: 'clave-segura',
+    SUPERADMIN_EMAIL: 'admin@mealmap.test',
+    SUPERADMIN_PASSWORD: 'clave-segura',
   };
 
   beforeEach(() => vi.resetAllMocks());

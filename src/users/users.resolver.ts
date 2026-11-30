@@ -7,7 +7,7 @@ import { PaginationInput } from '../common/dto/pagination.input.js';
 import { CreateUserInput } from './dto/create-user.input.js';
 import { UpdateMacrosInput } from './dto/update-macros.input.js';
 import { UpdateUserInput } from './dto/update-user.input.js';
-import { Role } from './enums/role.enum.js';
+import { ValidRoles } from './enums/valid-roles.enum.js';
 import { MacrosType } from './types/macros.type.js';
 import { UserType } from './types/user.type.js';
 import { UsersService } from './users.service.js';
@@ -33,7 +33,7 @@ export class UsersResolver {
   }
 
   @Mutation(() => UserType, { name: 'createUser' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   createUser(
     @Args('createUserInput') input: CreateUserInput,
   ): Promise<UserType> {
@@ -41,7 +41,7 @@ export class UsersResolver {
   }
 
   @Mutation(() => UserType, { name: 'updateUser' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   updateUser(
     @CurrentUser() admin: AuthenticatedUser,
     @Args('updateUserInput') input: UpdateUserInput,
@@ -50,17 +50,17 @@ export class UsersResolver {
   }
 
   @Mutation(() => UserType, { name: 'updateUserRole' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   updateUserRole(
     @CurrentUser() admin: AuthenticatedUser,
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
-    @Args('role', { type: () => Role }) role: Role,
+    @Args('role', { type: () => ValidRoles }) role: ValidRoles,
   ): Promise<UserType> {
     return this.usersService.changeRole(admin.id, id, role);
   }
 
   @Mutation(() => Boolean, { name: 'removeUser' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   async removeUser(
     @CurrentUser() admin: AuthenticatedUser,
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,

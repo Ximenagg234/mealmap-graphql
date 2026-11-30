@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import {
   BadRequestException,
   ConflictException,
@@ -392,6 +393,29 @@ describe('RecipesService', () => {
     });
   });
 
+  describe('cálculo de macros', () => {
+    it('no disfraza de dato inválido un fallo inesperado', async () => {
+      recipes.findOneBy.mockResolvedValue(null);
+      categories.existsBy.mockResolvedValue(true);
+      const broken = {
+        ...pollo,
+        get caloriesPer100g(): number {
+          throw new Error('dato ilegible');
+        },
+      };
+      ingredients.findBy.mockResolvedValue([broken]);
+
+      await expect(
+        service.create({
+          ...createDto(),
+          ingredients: [
+            { ingredientId: pollo.id, quantity: 100, unit: Unit.G },
+          ],
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
+    });
+  });
+
   describe('remove', () => {
     it('elimina la receta que no está en ningún plan', async () => {
       const recipe = storedRecipe();
@@ -431,12 +455,14 @@ describe('RecipesService', () => {
       await expect(service.remove('rec-1')).rejects.toThrow(ConflictException);
     });
 
-    it('propaga otros errores de la base', async () => {
+    it('responde error interno ante otros errores de la base', async () => {
       recipes.findOneBy.mockResolvedValue(storedRecipe());
       mealPlanEntries.existsBy.mockResolvedValue(false);
       recipes.remove.mockRejectedValue(new Error('se cayó la base'));
 
-      await expect(service.remove('rec-1')).rejects.toThrow('se cayó la base');
+      await expect(service.remove('rec-1')).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 });

@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import {
   BadRequestException,
   ConflictException,
@@ -283,7 +284,7 @@ describe('IngredientsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('propaga otros errores del recálculo', async () => {
+    it('responde error interno ante otros errores del recálculo', async () => {
       ingredients.findOneBy.mockResolvedValueOnce(buildIngredient());
       manager.find.mockResolvedValueOnce([
         {
@@ -296,7 +297,7 @@ describe('IngredientsService', () => {
       ]);
 
       await expect(service.update('ing-1', { fatPer100g: 1 })).rejects.toThrow(
-        TypeError,
+        InternalServerErrorException,
       );
     });
   });

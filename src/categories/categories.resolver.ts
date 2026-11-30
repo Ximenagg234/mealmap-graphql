@@ -2,7 +2,7 @@ import { ParseUUIDPipe } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { CategoriesService } from './categories.service.js';
 import { CreateCategoryInput } from './dto/create-category.input.js';
 import { UpdateCategoryInput } from './dto/update-category.input.js';
@@ -29,7 +29,7 @@ export class CategoriesResolver {
   }
 
   @Mutation(() => CategoryType, { name: 'createCategory' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   createCategory(
     @Args('createCategoryInput') input: CreateCategoryInput,
   ): Promise<CategoryType> {
@@ -37,7 +37,7 @@ export class CategoriesResolver {
   }
 
   @Mutation(() => CategoryType, { name: 'updateCategory' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   updateCategory(
     @Args('updateCategoryInput') { id, ...changes }: UpdateCategoryInput,
   ): Promise<CategoryType> {
@@ -45,7 +45,7 @@ export class CategoriesResolver {
   }
 
   @Mutation(() => Boolean, { name: 'removeCategory' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   async removeCategory(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
   ): Promise<boolean> {

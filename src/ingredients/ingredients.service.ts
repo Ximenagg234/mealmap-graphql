@@ -19,6 +19,8 @@ import {
 import { CreateIngredientInput } from './dto/create-ingredient.input.js';
 import { UpdateIngredientInput } from './dto/update-ingredient.input.js';
 import { Ingredient } from './entities/ingredient.entity.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 // Campos que, si cambian, alteran los macros de las recetas que usan el ingrediente
 const NUTRITION_FIELDS = [
@@ -32,14 +34,17 @@ const NUTRITION_FIELDS = [
 const NAME_TAKEN = 'Ya existe un ingrediente con ese nombre';
 
 @Injectable()
-export class IngredientsService {
+export class IngredientsService extends BaseService {
   constructor(
     @InjectRepository(Ingredient)
     private readonly ingredients: Repository<Ingredient>,
     @InjectRepository(RecipeIngredient)
     private readonly recipeIngredients: Repository<RecipeIngredient>,
-  ) {}
+  ) {
+    super();
+  }
 
+  @HandleErrors()
   findAll(search?: string, page?: PaginationInput): Promise<Ingredient[]> {
     return this.ingredients.find({
       where: search ? { name: ILike(`%${escapeLike(search)}%`) } : {},
@@ -49,12 +54,14 @@ export class IngredientsService {
     });
   }
 
+  @HandleErrors()
   async findOne(id: string): Promise<Ingredient> {
     const ingredient = await this.ingredients.findOneBy({ id });
     if (!ingredient) throw new NotFoundException('Ingrediente no encontrado');
     return ingredient;
   }
 
+  @HandleErrors()
   async create(dto: CreateIngredientInput): Promise<Ingredient> {
     await ensureNameIsFree(this.ingredients, dto.name, NAME_TAKEN);
     return conflictOnUniqueViolation(
@@ -71,6 +78,7 @@ export class IngredientsService {
 
   // Todo ocurre en una transacción: las lecturas, el guardado y, si cambia algún valor
   // nutricional, el recálculo de los macros de las recetas que usan el ingrediente
+  @HandleErrors()
   async update(
     id: string,
     dto: Omit<UpdateIngredientInput, 'id'>,
@@ -107,6 +115,7 @@ export class IngredientsService {
 
   // No se puede borrar un ingrediente que esté en alguna receta (la llave foránea es RESTRICT).
   // De las neveras sí se quita solo (ON DELETE CASCADE).
+  @HandleErrors()
   async remove(id: string): Promise<void> {
     const ingredient = await this.findOne(id);
     if (await this.recipeIngredients.existsBy({ ingredientId: id })) {

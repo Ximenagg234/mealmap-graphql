@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
@@ -20,7 +20,7 @@ const WEEK_START = '2026-10-05';
 describe('MealPlanService', () => {
   let service: MealPlanService;
 
-  const actor = { id: 'user-1', role: Role.USER } as AuthenticatedUser;
+  const actor = { id: 'user-1', role: ValidRoles.USER } as AuthenticatedUser;
 
   const manager = {
     delete: vi.fn(),

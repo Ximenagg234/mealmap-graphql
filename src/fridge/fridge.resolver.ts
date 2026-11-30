@@ -3,7 +3,7 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Auth } from '../auth/decorators/auth.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { AddFridgeIngredientInput } from './dto/add-fridge-ingredient.input.js';
 import { SuggestionsArgs } from './dto/suggestions.args.js';
 import { FridgeService } from './fridge.service.js';
@@ -11,7 +11,7 @@ import { FridgeItemType, FridgeSuggestionType } from './types/fridge.type.js';
 
 // La nevera es personal: cada operación actúa sobre la del usuario del token
 @Resolver()
-@Auth(Role.USER)
+@Auth(ValidRoles.USER)
 export class FridgeResolver {
   constructor(private readonly fridgeService: FridgeService) {}
 

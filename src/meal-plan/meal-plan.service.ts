@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -11,7 +10,7 @@ import { Recipe } from '../recipes/entities/recipe.entity.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
 import { assertOwnerOrSuperadmin } from '../common/auth/assert-owner.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { toUserResponse } from '../users/users.service.js';
 import { UpdateMealPlanEntryInput } from './dto/update-meal-plan-entry.input.js';
 import type { MealPlanView } from './types/meal-plan.type.js';
@@ -23,6 +22,8 @@ import { buildDays } from './plan-days.js';
 import { generateWeeklyPlan, MacroGoals } from './meal-plan-generator.js';
 import { buildShoppingList, ShoppingLine } from './shopping-list.js';
 import { currentWeekStart } from './week.util.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 const PLAN_RELATIONS = {
   user: true,
@@ -38,9 +39,7 @@ const toView = (plan: MealPlan): MealPlanView => ({
 });
 
 @Injectable()
-export class MealPlanService {
-  private readonly logger = new Logger(MealPlanService.name);
-
+export class MealPlanService extends BaseService {
   constructor(
     @InjectRepository(MealPlan) private readonly plans: Repository<MealPlan>,
     @InjectRepository(MealPlanEntry)
@@ -49,7 +48,9 @@ export class MealPlanService {
     @InjectRepository(RecipeIngredient)
     private readonly recipeIngredients: Repository<RecipeIngredient>,
     private readonly usersService: UsersService,
-  ) {}
+  ) {
+    super();
+  }
 
   // Genera el plan de la semana actual. Si ya había uno, lo reemplaza.
   private async generate(userId: string): Promise<string> {
@@ -93,10 +94,12 @@ export class MealPlanService {
 
   // Lista de compras de la semana: lo que aporta cada comida del plan (1 porción de cada receta),
   // sumado por ingrediente
+  @HandleErrors()
   async getShoppingList(userId: string): Promise<ShoppingListResponse> {
     return this.shoppingListOf(await this.findCurrentPlan(userId));
   }
 
+  @HandleErrors()
   async getShoppingListFor(
     actor: AuthenticatedUser,
     mealPlanId?: string,
@@ -135,13 +138,14 @@ export class MealPlanService {
   }
 
   // Un usuario regular solo ve sus planes; el superadmin ve todos o filtra por usuario
+  @HandleErrors()
   async findPage(
     actor: AuthenticatedUser,
     { limit = 10, skip = 0 }: PaginationInput,
     userId?: string,
   ): Promise<MealPlanView[]> {
     if (userId) assertOwnerOrSuperadmin(actor, userId);
-    const ownerId = actor.role === Role.SUPERADMIN ? userId : actor.id;
+    const ownerId = actor.role === ValidRoles.SUPERADMIN ? userId : actor.id;
 
     const plans = await this.plans.find({
       where: ownerId ? { userId: ownerId } : {},
@@ -153,15 +157,18 @@ export class MealPlanService {
     return plans.map(toView);
   }
 
+  @HandleErrors()
   async findOne(actor: AuthenticatedUser, id: string): Promise<MealPlanView> {
     return toView(await this.findOwned(actor, id));
   }
 
+  @HandleErrors()
   async findCurrent(userId: string): Promise<MealPlanView> {
     const { id } = await this.findCurrentPlan(userId);
     return toView(await this.findWithRelations(id));
   }
 
+  @HandleErrors()
   async generateFor(
     actor: AuthenticatedUser,
     userId = actor.id,
@@ -173,6 +180,7 @@ export class MealPlanService {
   }
 
   // Cambia la receta de una comida del plan
+  @HandleErrors()
   async updateEntry(
     actor: AuthenticatedUser,
     { entryId, recipeId }: UpdateMealPlanEntryInput,
@@ -191,6 +199,7 @@ export class MealPlanService {
     return toView(await this.findWithRelations(entry.mealPlanId));
   }
 
+  @HandleErrors()
   async remove(actor: AuthenticatedUser, id: string): Promise<void> {
     await this.findOwned(actor, id);
     await this.plans.delete(id);

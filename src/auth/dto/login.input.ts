@@ -1,6 +1,13 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Matches } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 @InputType('LoginInput')
 export class LoginInput {
@@ -11,7 +18,10 @@ export class LoginInput {
   @Field(() => String)
   email: string;
 
+  // Sin la regla de 8 a 16: solo se limita al máximo que procesa bcrypt
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(72)
   @Field(() => String)
   password: string;
 

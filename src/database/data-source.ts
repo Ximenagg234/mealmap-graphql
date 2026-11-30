@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { buildDatabaseOptions } from './database.config.js';
 
-// Solo lo usa el CLI de TypeORM (npm run migration:generate | migration:run | migration:revert).
+// Solo lo usa el CLI de TypeORM (pnpm run migration:generate | migration:run | migration:revert).
 // La app en ejecución se conecta con la configuración de app.module.ts.
 config({ quiet: true });
 

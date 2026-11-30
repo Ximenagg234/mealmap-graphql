@@ -220,8 +220,8 @@ describe('GraphQL: reglas de seguridad y de negocio', () => {
         'mutation ($input: LoginInput!) { login(loginInput: $input) { accessToken } }',
         {
           input: {
-            email: process.env.ADMIN_EMAIL,
-            password: process.env.ADMIN_PASSWORD,
+            email: process.env.SUPERADMIN_EMAIL,
+            password: process.env.SUPERADMIN_PASSWORD,
           },
         },
       );

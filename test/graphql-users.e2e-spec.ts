@@ -7,7 +7,7 @@ const USERS = `query ($page: PaginationInput) { users(paginationInput: $page) { 
 const USER = `query ($id: ID!) { user(id: $id) { ${FIELDS} } }`;
 const CREATE = `mutation ($input: CreateUserInput!) { createUser(createUserInput: $input) { ${FIELDS} } }`;
 const UPDATE = `mutation ($input: UpdateUserInput!) { updateUser(updateUserInput: $input) { ${FIELDS} } }`;
-const ROLE = `mutation ($id: ID!, $role: Role!) { updateUserRole(id: $id, role: $role) { ${FIELDS} } }`;
+const ROLE = `mutation ($id: ID!, $role: ValidRoles!) { updateUserRole(id: $id, role: $role) { ${FIELDS} } }`;
 const REMOVE = 'mutation ($id: ID!) { removeUser(id: $id) }';
 
 describe('GraphQL: usuarios', () => {
@@ -41,8 +41,8 @@ describe('GraphQL: usuarios', () => {
       },
     );
     admin = await tokenOf(
-      process.env.ADMIN_EMAIL as string,
-      process.env.ADMIN_PASSWORD,
+      process.env.SUPERADMIN_EMAIL as string,
+      process.env.SUPERADMIN_PASSWORD,
     );
     adminId = (await graphql(app, 'query { me { id } }', {}, admin)).data.me.id;
     await graphql(

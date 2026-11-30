@@ -41,13 +41,15 @@ import {
   Macros,
   MissingGramsPerUnitError,
 } from './recipe-macros.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 const IN_USE_BY_A_PLAN =
   'No se puede eliminar la receta porque está asignada en algún plan semanal';
 const NAME_TAKEN = 'Ya existe una receta con ese nombre';
 
 @Injectable()
-export class RecipesService {
+export class RecipesService extends BaseService {
   constructor(
     @InjectRepository(Recipe) private readonly recipes: Repository<Recipe>,
     @InjectRepository(RecipeIngredient)
@@ -58,8 +60,11 @@ export class RecipesService {
     private readonly ingredients: Repository<Ingredient>,
     @InjectRepository(MealPlanEntry)
     private readonly mealPlanEntries: Repository<MealPlanEntry>,
-  ) {}
+  ) {
+    super();
+  }
 
+  @HandleErrors()
   async findAll(
     query: RecipeFilterInput,
     page?: PaginationInput,
@@ -87,6 +92,7 @@ export class RecipesService {
     return recipes.map((recipe) => this.toSummary(recipe));
   }
 
+  @HandleErrors()
   async findOne(id: string): Promise<RecipeDetailResponse> {
     const recipe = await this.recipes.findOne({
       where: { id },
@@ -112,6 +118,7 @@ export class RecipesService {
   }
 
   // Crea la receta y sus líneas en una sola transacción; los macros se calculan aquí
+  @HandleErrors()
   async create(dto: CreateRecipeInput): Promise<RecipeDetailResponse> {
     await ensureNameIsFree(this.recipes, dto.name, NAME_TAKEN);
     await this.ensureCategoryExists(dto.categoryId);
@@ -146,6 +153,7 @@ export class RecipesService {
 
   // Si llegan `ingredients` se reemplazan todas las líneas. Los macros se recalculan
   // cuando cambian los ingredientes o las porciones.
+  @HandleErrors()
   async update(
     id: string,
     dto: Omit<UpdateRecipeInput, 'id'>,
@@ -202,6 +210,7 @@ export class RecipesService {
 
   // No se puede borrar una receta asignada en un plan (la llave foránea es RESTRICT).
   // Sus líneas de ingredientes se borran solas (ON DELETE CASCADE).
+  @HandleErrors()
   async remove(id: string): Promise<void> {
     const recipe = await this.recipes.findOneBy({ id });
     if (!recipe) throw new NotFoundException('Receta no encontrada');

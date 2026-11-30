@@ -12,7 +12,7 @@ import {
 import { Auth } from '../auth/decorators/auth.decorator.js';
 import { CategoryType } from '../categories/types/category.type.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { CreateRecipeInput } from './dto/create-recipe.input.js';
 import { RecipeFilterInput } from './dto/recipe-filter.input.js';
 import { UpdateRecipeInput } from './dto/update-recipe.input.js';
@@ -51,7 +51,7 @@ export class RecipesResolver {
   }
 
   @Mutation(() => RecipeType, { name: 'createRecipe' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   createRecipe(
     @Args('createRecipeInput') input: CreateRecipeInput,
   ): Promise<RecipeType> {
@@ -59,7 +59,7 @@ export class RecipesResolver {
   }
 
   @Mutation(() => RecipeType, { name: 'updateRecipe' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   updateRecipe(
     @Args('updateRecipeInput') { id, ...changes }: UpdateRecipeInput,
   ): Promise<RecipeType> {
@@ -67,7 +67,7 @@ export class RecipesResolver {
   }
 
   @Mutation(() => Boolean, { name: 'removeRecipe' })
-  @Auth(Role.SUPERADMIN)
+  @Auth(ValidRoles.SUPERADMIN)
   async removeRecipe(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
   ): Promise<boolean> {

@@ -13,7 +13,10 @@ export class SuperadminBootstrap implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    if (!this.config.get('ADMIN_EMAIL') || !this.config.get('ADMIN_PASSWORD'))
+    if (
+      !this.config.get('SUPERADMIN_EMAIL') ||
+      !this.config.get('SUPERADMIN_PASSWORD')
+    )
       return;
     try {
       if (await this.seedService.ensureSuperadmin()) {

@@ -761,7 +761,7 @@
             "body": {
               "mode": "graphql",
               "graphql": {
-                "query": "mutation UpdateUserRole($id: ID!, $role: Role!) {\n  updateUserRole(id: $id, role: $role) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
+                "query": "mutation UpdateUserRole($id: ID!, $role: ValidRoles!) {\n  updateUserRole(id: $id, role: $role) { ...UserBasic }\n}\n\nfragment UserBasic on User {\n  id\n  email\n  role\n}",
                 "variables": "{\n  \"id\": \"{{otherId}}\",\n  \"role\": \"USER\"\n}"
               }
             }

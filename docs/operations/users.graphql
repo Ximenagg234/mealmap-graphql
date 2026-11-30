@@ -16,7 +16,7 @@ mutation UpdateUser($input: UpdateUserInput!) {
   updateUser(updateUserInput: $input) { ...UserFields }
 }
 
-mutation UpdateUserRole($id: ID!, $role: Role!) {
+mutation UpdateUserRole($id: ID!, $role: ValidRoles!) {
   updateUserRole(id: $id, role: $role) { ...UserBasic }
 }
 

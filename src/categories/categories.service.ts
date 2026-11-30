@@ -12,17 +12,22 @@ import { Recipe } from '../recipes/entities/recipe.entity.js';
 import { CreateCategoryInput } from './dto/create-category.input.js';
 import { UpdateCategoryInput } from './dto/update-category.input.js';
 import { Category } from './entities/category.entity.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 const NAME_TAKEN = 'Ya existe una categoría con ese nombre';
 
 @Injectable()
-export class CategoriesService {
+export class CategoriesService extends BaseService {
   constructor(
     @InjectRepository(Category)
     private readonly categories: Repository<Category>,
     @InjectRepository(Recipe) private readonly recipes: Repository<Recipe>,
-  ) {}
+  ) {
+    super();
+  }
 
+  @HandleErrors()
   findAll(page?: PaginationInput): Promise<Category[]> {
     return this.categories.find({
       order: { name: 'ASC' },
@@ -31,12 +36,14 @@ export class CategoriesService {
     });
   }
 
+  @HandleErrors()
   async findOne(id: string): Promise<Category> {
     const category = await this.categories.findOneBy({ id });
     if (!category) throw new NotFoundException('Categoría no encontrada');
     return category;
   }
 
+  @HandleErrors()
   async create(dto: CreateCategoryInput): Promise<Category> {
     await ensureNameIsFree(this.categories, dto.name, NAME_TAKEN);
     return conflictOnUniqueViolation(
@@ -45,6 +52,7 @@ export class CategoriesService {
     );
   }
 
+  @HandleErrors()
   async update(
     id: string,
     dto: Omit<UpdateCategoryInput, 'id'>,
@@ -61,6 +69,7 @@ export class CategoriesService {
   }
 
   // No se puede borrar una categoría que tenga recetas (la llave foránea es RESTRICT)
+  @HandleErrors()
   async remove(id: string): Promise<void> {
     const category = await this.findOne(id);
     if (await this.recipes.existsBy({ categoryId: id })) {

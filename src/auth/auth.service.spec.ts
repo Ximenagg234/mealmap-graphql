@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import { User } from '../users/entities/user.entity.js';
-import { Role } from '../users/enums/role.enum.js';
+import { ValidRoles } from '../users/enums/valid-roles.enum.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
@@ -28,8 +28,9 @@ describe('AuthService', () => {
       id: 'user-1',
       email: 'ana@example.com',
       password: passwordHash,
-      role: Role.USER,
+      role: ValidRoles.USER,
       twoFAEnabled: false,
+      isActive: true,
       twoFASecret: null,
       ...overrides,
     }) as User;
@@ -63,7 +64,7 @@ describe('AuthService', () => {
       usersService.findByEmail.mockResolvedValue(null);
       usersService.create.mockImplementation(
         (data: Pick<User, 'email' | 'password'>) =>
-          Promise.resolve({ id: 'new-id', role: Role.USER, ...data }),
+          Promise.resolve({ id: 'new-id', role: ValidRoles.USER, ...data }),
       );
 
       const result = await service.register({
@@ -80,7 +81,7 @@ describe('AuthService', () => {
       expect(result).toEqual({
         id: 'new-id',
         email: 'ana@example.com',
-        role: Role.USER,
+        role: ValidRoles.USER,
       });
       expect(result).not.toHaveProperty('password');
     });
@@ -192,7 +193,7 @@ describe('AuthService', () => {
       await service.logout({
         id: 'user-1',
         email: 'ana@example.com',
-        role: Role.USER,
+        role: ValidRoles.USER,
         jti: 'jti-123',
         exp,
       });

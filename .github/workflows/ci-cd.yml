@@ -1,7 +1,7 @@
 name: CI/CD
 
 # CI: en cada push (a cualquier rama) y en cada pull request se ejecutan lint, build y todas
-# las pruebas (unitarias + integración) con un mínimo de 80 % de cobertura. Después se levanta
+# las pruebas (unitarias + integración) con un mínimo de 100 % de cobertura. Después se levanta
 # la API con una base real y se corre la colección de Postman con Newman.
 # CD: solo si todo pasa y el push es a main, se despliega a Render.
 on:
@@ -63,7 +63,7 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      # Falla si la cobertura combinada queda por debajo del 80 % (ver vitest.config.coverage.ts)
+      # Falla si la cobertura combinada queda por debajo del 100 % (ver vitest.config.coverage.ts)
       - name: Pruebas unitarias y de integración con cobertura
         run: pnpm run test:ci
 
@@ -93,15 +93,15 @@ jobs:
     env:
       DB_HOST: localhost
       DB_PORT: 5432
-      DB_USER: mealmap
+      DB_USERNAME: mealmap
       DB_PASSWORD: mealmap_dev
       DB_NAME: mealmap
       NODE_ENV: development
-      PORT: 3000
+      PORT: 9000
       JWT_SECRET: ci-postman-jwt-secret-solo-para-pruebas
       SEED_KEY: ci-postman-seed-key
-      ADMIN_EMAIL: admin-ci@mealmap.test
-      ADMIN_PASSWORD: Admin-CI-12345
+      SUPERADMIN_EMAIL: admin-ci@mealmap.test
+      SUPERADMIN_PASSWORD: Admin-CI-12345
 
     steps:
       - uses: actions/checkout@v4
@@ -127,7 +127,7 @@ jobs:
       - name: Esperar a que la API responda
         run: |
           for _ in $(seq 1 30); do
-            if curl --silent --fail http://localhost:3000/health > /dev/null; then
+            if curl --silent --fail http://localhost:9000/health > /dev/null; then
               echo "API lista."
               exit 0
             fi
@@ -141,10 +141,10 @@ jobs:
         run: >-
           npx --yes newman@6 run postman/MealMap-GraphQL.postman_collection.json
           -e postman/MealMap-GraphQL.postman_environment.json
-          --env-var baseUrl=http://localhost:3000
+          --env-var baseUrl=http://localhost:9000
           --env-var seedKey="$SEED_KEY"
-          --env-var adminEmail="$ADMIN_EMAIL"
-          --env-var adminPassword="$ADMIN_PASSWORD"
+          --env-var adminEmail="$SUPERADMIN_EMAIL"
+          --env-var adminPassword="$SUPERADMIN_PASSWORD"
 
       - name: Mostrar el log de la API si algo falló
         if: failure()

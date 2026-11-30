@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { requestOf } from '../../common/context/request-of.js';
 
 @Injectable()
-export class JwtAuthGuard extends AuthGuard('jwt') {
+export class GraphQlAuthGuard extends AuthGuard('jwt') {
   override getRequest(context: ExecutionContext) {
     return requestOf(context);
   }

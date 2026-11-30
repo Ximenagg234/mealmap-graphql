@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { UpdateMacrosInput } from './dto/update-macros.input.js';
 import { User } from './entities/user.entity.js';
-import { Role } from './enums/role.enum.js';
+import { ValidRoles } from './enums/valid-roles.enum.js';
 import { UsersService } from './users.service.js';
 
 describe('UsersService.updateMacros', () => {
@@ -113,7 +113,7 @@ describe('UsersService: administración de roles', () => {
   const storedUser = {
     id: 'user-1',
     email: 'ana@example.com',
-    role: Role.USER,
+    role: ValidRoles.USER,
     twoFAEnabled: false,
     dailyCalories: 2000,
     dailyProtein: null,
@@ -152,7 +152,7 @@ describe('UsersService: administración de roles', () => {
         {
           id: 'user-1',
           email: 'ana@example.com',
-          role: Role.USER,
+          role: ValidRoles.USER,
           twoFAEnabled: false,
           createdAt,
         },
@@ -167,16 +167,16 @@ describe('UsersService: administración de roles', () => {
       const result = await service.changeRole(
         'admin-1',
         'user-1',
-        Role.SUPERADMIN,
+        ValidRoles.SUPERADMIN,
       );
 
       expect(usersRepository.update).toHaveBeenCalledWith('user-1', {
-        role: Role.SUPERADMIN,
+        role: ValidRoles.SUPERADMIN,
       });
       expect(result).toEqual({
         id: 'user-1',
         email: 'ana@example.com',
-        role: Role.SUPERADMIN,
+        role: ValidRoles.SUPERADMIN,
         twoFAEnabled: false,
         createdAt,
       });
@@ -185,24 +185,28 @@ describe('UsersService: administración de roles', () => {
     it('con el mismo rol no toca la base y devuelve el usuario (idempotente)', async () => {
       usersRepository.findOneBy.mockResolvedValue({ ...storedUser });
 
-      const result = await service.changeRole('admin-1', 'user-1', Role.USER);
+      const result = await service.changeRole(
+        'admin-1',
+        'user-1',
+        ValidRoles.USER,
+      );
 
       expect(usersRepository.update).not.toHaveBeenCalled();
-      expect(result.role).toBe(Role.USER);
+      expect(result.role).toBe(ValidRoles.USER);
     });
 
     it('responde 404 si el usuario no existe', async () => {
       usersRepository.findOneBy.mockResolvedValue(null);
 
       await expect(
-        service.changeRole('admin-1', 'missing', Role.SUPERADMIN),
+        service.changeRole('admin-1', 'missing', ValidRoles.SUPERADMIN),
       ).rejects.toThrow(new NotFoundException('Usuario no encontrado'));
       expect(usersRepository.update).not.toHaveBeenCalled();
     });
 
     it('responde 400 si el admin intenta cambiar su propio rol', async () => {
       await expect(
-        service.changeRole('admin-1', 'admin-1', Role.USER),
+        service.changeRole('admin-1', 'admin-1', ValidRoles.USER),
       ).rejects.toThrow(BadRequestException);
       expect(usersRepository.findOneBy).not.toHaveBeenCalled();
       expect(usersRepository.update).not.toHaveBeenCalled();

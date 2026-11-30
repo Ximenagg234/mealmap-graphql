@@ -14,19 +14,24 @@ import { UsersService } from '../users/users.service.js';
 import { LoginInput } from './dto/login.input.js';
 import { SignupInput } from './dto/signup.input.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
-import { AuthenticatedUser } from './interfaces/jwt-payload.interface.js';
+import type { AuthenticatedUser } from './interfaces/jwt-payload.interface.js';
 import { TwoFactorService } from './two-factor.service.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 @Injectable()
-export class AuthService {
+export class AuthService extends BaseService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly twoFactorService: TwoFactorService,
     @InjectRepository(RevokedToken)
     private readonly revokedTokensRepository: Repository<RevokedToken>,
-  ) {}
+  ) {
+    super();
+  }
 
+  @HandleErrors()
   async register(
     dto: SignupInput,
   ): Promise<Pick<User, 'id' | 'email' | 'role'>> {
@@ -41,11 +46,13 @@ export class AuthService {
     return { id: user.id, email: user.email, role: user.role };
   }
 
+  @HandleErrors()
   async login(dto: LoginInput): Promise<{ accessToken: string }> {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
     // Mismo mensaje si el email no existe o la contraseña es incorrecta
     const valid = user && (await bcrypt.compare(dto.password, user.password));
-    if (!user || !valid) {
+    // Una cuenta desactivada responde igual, para no revelar su estado
+    if (!user || !valid || !user.isActive) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
@@ -71,6 +78,7 @@ export class AuthService {
     return { accessToken };
   }
 
+  @HandleErrors()
   async logout(user: AuthenticatedUser): Promise<void> {
     await this.revokedTokensRepository.save({
       jti: user.jti,
@@ -78,6 +86,7 @@ export class AuthService {
     });
   }
 
+  @HandleErrors()
   isTokenRevoked(jti: string): Promise<boolean> {
     return this.revokedTokensRepository.existsBy({ jti });
   }

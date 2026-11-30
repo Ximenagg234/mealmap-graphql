@@ -11,11 +11,13 @@ import {
   SuggestionRecipe,
   suggestRecipes,
 } from './fridge-suggestions.js';
+import { BaseService } from '../common/errors/base.service.js';
+import { HandleErrors } from '../common/errors/handle-errors.decorator.js';
 
 const ALREADY_IN_FRIDGE = 'El ingrediente ya está en tu nevera';
 
 @Injectable()
-export class FridgeService {
+export class FridgeService extends BaseService {
   constructor(
     @InjectRepository(UserIngredient)
     private readonly fridge: Repository<UserIngredient>,
@@ -23,8 +25,11 @@ export class FridgeService {
     private readonly ingredients: Repository<Ingredient>,
     @InjectRepository(RecipeIngredient)
     private readonly recipeIngredients: Repository<RecipeIngredient>,
-  ) {}
+  ) {
+    super();
+  }
 
+  @HandleErrors()
   async list(userId: string): Promise<FridgeItemType[]> {
     const items = await this.fridge.find({
       where: { userId },
@@ -38,6 +43,7 @@ export class FridgeService {
   }
 
   // Si ya está en la nevera, la restricción única (userId, ingredientId) rechaza el insert
+  @HandleErrors()
   async add(userId: string, ingredientId: string): Promise<FridgeItemType> {
     const ingredient = await this.ingredients.findOneBy({ id: ingredientId });
     if (!ingredient) {
@@ -51,6 +57,7 @@ export class FridgeService {
     return { ingredientId, name: ingredient.name };
   }
 
+  @HandleErrors()
   async remove(userId: string, ingredientId: string): Promise<void> {
     const item = await this.fridge.findOneBy({ userId, ingredientId });
     if (!item) {
@@ -62,6 +69,7 @@ export class FridgeService {
   // Recetas que se pueden preparar con lo que hay en la nevera (o a las que les faltan
   // como mucho `maxMissing` ingredientes). Solo se cargan las recetas que comparten al menos
   // un ingrediente con la nevera: las demás nunca se sugieren.
+  @HandleErrors()
   async suggestions(
     userId: string,
     maxMissing = 0,

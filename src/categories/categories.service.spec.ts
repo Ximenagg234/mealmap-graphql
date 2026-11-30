@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -94,12 +95,12 @@ describe('CategoriesService', () => {
       );
     });
 
-    it('propaga otros errores de la base', async () => {
+    it('responde error interno ante otros errores de la base', async () => {
       categories.findOneBy.mockResolvedValue(null);
       categories.save.mockRejectedValue(new Error('se cayó la base'));
 
       await expect(service.create({ name: 'Snack' })).rejects.toThrow(
-        'se cayó la base',
+        InternalServerErrorException,
       );
     });
   });

@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Role } from '../../users/enums/role.enum.js';
+import { ValidRoles } from '../../users/enums/valid-roles.enum.js';
 import { UsersService } from '../../users/users.service.js';
 import { AuthService } from '../auth.service.js';
 import { JwtPayload } from '../interfaces/jwt-payload.interface.js';
@@ -37,13 +37,14 @@ describe('JwtStrategy', () => {
     usersService.findById.mockResolvedValue({
       id: 'user-1',
       email: 'ana@example.com',
-      role: Role.SUPERADMIN,
+      role: ValidRoles.SUPERADMIN,
+      isActive: true,
     });
 
     await expect(strategy.validate(payload)).resolves.toEqual({
       id: 'user-1',
       email: 'ana@example.com',
-      role: Role.SUPERADMIN,
+      role: ValidRoles.SUPERADMIN,
       jti: 'jti-123',
       exp: 1_900_000_000,
     });

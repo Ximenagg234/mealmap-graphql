@@ -7,8 +7,9 @@ import { UsersModule } from '../users/users.module.js';
 import { AuthResolver } from './auth.resolver.js';
 import { AuthService } from './auth.service.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
-import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
-import { RolesGuard } from './guards/roles.guard.js';
+import { buildJwtOptions } from './jwt-options.js';
+import { GraphQlAuthGuard } from './guards/graphql-auth.guard.js';
+import { UserRoleGuard } from './guards/user-role.guard.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { TwoFactorService } from './two-factor.service.js';
 
@@ -19,14 +20,7 @@ import { TwoFactorService } from './two-factor.service.js';
     TypeOrmModule.forFeature([RevokedToken]),
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: {
-          expiresIn: Number(
-            config.get<string>('JWT_EXPIRES_IN_SECONDS') ?? 3600,
-          ),
-        },
-      }),
+      useFactory: buildJwtOptions,
     }),
   ],
   providers: [
@@ -34,9 +28,9 @@ import { TwoFactorService } from './two-factor.service.js';
     AuthResolver,
     TwoFactorService,
     JwtStrategy,
-    JwtAuthGuard,
-    RolesGuard,
+    GraphQlAuthGuard,
+    UserRoleGuard,
   ],
-  exports: [AuthService, JwtAuthGuard, RolesGuard],
+  exports: [AuthService, GraphQlAuthGuard, UserRoleGuard],
 })
 export class AuthModule {}

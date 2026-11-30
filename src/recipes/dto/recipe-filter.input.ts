@@ -1,5 +1,5 @@
 import { Field, Float, ID, InputType, Int } from '@nestjs/graphql';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsInt,
   IsNumber,
@@ -28,21 +28,18 @@ export class RecipeFilterInput {
   search?: string;
 
   @IsOptional()
-  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Field(() => Int, { nullable: true })
   maxPrepTime?: number;
 
   @IsOptional()
-  @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Field(() => Float, { nullable: true })
   maxCalories?: number;
 
   @IsOptional()
-  @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Field(() => Float, { nullable: true })

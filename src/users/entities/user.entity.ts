@@ -4,7 +4,7 @@ import {
   Entity,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Role } from '../enums/role.enum.js';
+import { ValidRoles } from '../enums/valid-roles.enum.js';
 
 @Entity('users')
 export class User {
@@ -18,8 +18,12 @@ export class User {
   @Column({ select: false })
   password: string;
 
-  @Column({ type: 'enum', enum: Role, default: Role.USER })
-  role: Role;
+  @Column({ type: 'enum', enum: ValidRoles, default: ValidRoles.USER })
+  role: ValidRoles;
+
+  // Una cuenta desactivada conserva sus datos pero no puede entrar
+  @Column({ default: true })
+  isActive: boolean;
 
   @Column({ type: 'varchar', nullable: true, select: false })
   twoFASecret: string | null;

@@ -59,8 +59,8 @@ describe('GraphQL: catálogo, nevera y carga de datos', () => {
         admin: { created: 0 },
       });
       admin = await tokenOf(
-        process.env.ADMIN_EMAIL as string,
-        process.env.ADMIN_PASSWORD,
+        process.env.SUPERADMIN_EMAIL as string,
+        process.env.SUPERADMIN_PASSWORD,
       );
       await graphql(
         app,

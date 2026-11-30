@@ -77,8 +77,8 @@ describe('GraphQL: planes semanales', () => {
       },
     );
     admin = await tokenOf(
-      process.env.ADMIN_EMAIL as string,
-      process.env.ADMIN_PASSWORD,
+      process.env.SUPERADMIN_EMAIL as string,
+      process.env.SUPERADMIN_PASSWORD,
     );
     ana = await register('ana@example.com');
     beto = await register('beto@example.com');

@@ -33,6 +33,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException('La cuenta ya no existe');
     }
+    if (!user.isActive) {
+      throw new UnauthorizedException('La cuenta está desactivada');
+    }
     return {
       id: user.id,
       email: user.email,

@@ -41,7 +41,7 @@ input CreateRecipeInput {
 input CreateUserInput {
   email: String!
   password: String!
-  role: Role
+  role: ValidRoles
 }
 
 """
@@ -151,7 +151,7 @@ type Mutation {
   updateMyMacros(updateMacrosInput: UpdateMacrosInput!): Macros!
   updateRecipe(updateRecipeInput: UpdateRecipeInput!): Recipe!
   updateUser(updateUserInput: UpdateUserInput!): User!
-  updateUserRole(id: ID!, role: Role!): User!
+  updateUserRole(id: ID!, role: ValidRoles!): User!
   verifyTwoFactor(verifyTwoFactorInput: VerifyTwoFactorInput!): Boolean!
 }
 
@@ -223,12 +223,6 @@ input RecipeIngredientInput {
   ingredientId: ID!
   quantity: Float!
   unit: Unit!
-}
-
-"""Roles de la aplicación"""
-enum Role {
-  SUPERADMIN
-  USER
 }
 
 type SeedCounter {
@@ -330,16 +324,24 @@ input UpdateRecipeInput {
 input UpdateUserInput {
   email: String
   id: ID!
+  isActive: Boolean
   password: String
-  role: Role
+  role: ValidRoles
 }
 
 type User {
   createdAt: DateTime!
   email: String!
   id: ID!
-  role: Role!
+  isActive: Boolean!
+  role: ValidRoles!
   twoFAEnabled: Boolean!
+}
+
+"""Roles de la aplicación"""
+enum ValidRoles {
+  SUPERADMIN
+  USER
 }
 
 input VerifyTwoFactorInput {

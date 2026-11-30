@@ -13,7 +13,7 @@ export class SignupInput {
 
   @IsString()
   @MinLength(8)
-  @MaxLength(72) // límite de bcrypt
+  @MaxLength(16)
   @Field(() => String)
   password: string;
 }

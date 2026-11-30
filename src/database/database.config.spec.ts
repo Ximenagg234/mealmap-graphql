@@ -7,7 +7,7 @@ const env = (values: Record<string, string>) => (key: string) => values[key];
 const separateVars = {
   DB_HOST: 'localhost',
   DB_PORT: '5442',
-  DB_USER: 'mealmap',
+  DB_USERNAME: 'mealmap',
   DB_PASSWORD: 'secreto',
   DB_NAME: 'mealmap',
 };
