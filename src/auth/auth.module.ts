@@ -5,6 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
+import { AuthResolver } from './auth.resolver.js';
 import { AuthService } from './auth.service.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -30,6 +31,7 @@ import { TwoFactorService } from './two-factor.service.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AuthResolver,
     TwoFactorService,
     JwtStrategy,
     JwtAuthGuard,

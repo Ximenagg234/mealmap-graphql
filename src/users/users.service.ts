@@ -89,6 +89,12 @@ export class UsersService {
     return toUserResponse({ ...user, role });
   }
 
+  async findPublicById(id: string): Promise<UserResponseDto> {
+    const user = await this.usersRepository.findOneBy({ id });
+    if (!user) throw new NotFoundException('Usuario no encontrado');
+    return toUserResponse(user);
+  }
+
   findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOneBy({ email });
   }

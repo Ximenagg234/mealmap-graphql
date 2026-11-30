@@ -10,6 +10,7 @@ import { RecipesModule } from './recipes/recipes.module.js';
 import { FridgeModule } from './fridge/fridge.module.js';
 import { MealPlanModule } from './meal-plan/meal-plan.module.js';
 import { SeedModule } from './seed/seed.module.js';
+import { ApiGraphqlModule } from './graphql/graphql.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { SeedModule } from './seed/seed.module.js';
     FridgeModule,
     MealPlanModule,
     SeedModule,
+    ApiGraphqlModule,
   ],
 })
 export class AppModule {}
