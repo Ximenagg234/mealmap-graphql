@@ -2,9 +2,40 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AddFridgeIngredientInput {
+  ingredientId: ID!
+}
+
 type AuthResponse {
   """JWT para el encabezado Authorization: Bearer"""
   accessToken: String!
+}
+
+type Category {
+  id: ID!
+  name: String!
+}
+
+input CreateCategoryInput {
+  name: String!
+}
+
+input CreateIngredientInput {
+  caloriesPer100g: Float!
+  carbsPer100g: Float!
+  fatPer100g: Float!
+  gramsPerUnit: Float
+  name: String!
+  proteinPer100g: Float!
+}
+
+input CreateRecipeInput {
+  categoryId: ID!
+  description: String
+  ingredients: [RecipeIngredientInput!]!
+  name: String!
+  prepTimeMinutes: Int!
+  servingSize: Int!
 }
 
 input CreateUserInput {
@@ -17,6 +48,35 @@ input CreateUserInput {
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type FridgeItem {
+  ingredientId: ID!
+  name: String!
+}
+
+type FridgeSuggestion {
+  canPrepare: Boolean!
+  matchedIngredients: Int!
+  missingIngredients: [MissingIngredient!]!
+  recipe: SuggestedRecipe!
+  totalIngredients: Int!
+}
+
+type Ingredient {
+  caloriesPer100g: Float!
+  carbsPer100g: Float!
+  fatPer100g: Float!
+
+  """Peso aproximado de una unidad (g)"""
+  gramsPerUnit: Float
+  id: ID!
+  name: String!
+  proteinPer100g: Float!
+}
+
+input IngredientFilterInput {
+  search: String
+}
 
 input LoginInput {
   email: String!
@@ -62,17 +122,34 @@ enum MealType {
   SNACK
 }
 
+type MissingIngredient {
+  id: ID!
+  name: String!
+}
+
 type Mutation {
+  addFridgeIngredient(addFridgeIngredientInput: AddFridgeIngredientInput!): FridgeItem!
+  createCategory(createCategoryInput: CreateCategoryInput!): Category!
+  createIngredient(createIngredientInput: CreateIngredientInput!): Ingredient!
+  createRecipe(createRecipeInput: CreateRecipeInput!): Recipe!
   createUser(createUserInput: CreateUserInput!): User!
   enableTwoFactor: TwoFactorSetup!
   generateMealPlan(userId: ID): MealPlan!
   login(loginInput: LoginInput!): AuthResponse!
   logout: Boolean!
+  removeCategory(id: ID!): Boolean!
+  removeFridgeIngredient(ingredientId: ID!): Boolean!
+  removeIngredient(id: ID!): Boolean!
   removeMealPlan(id: ID!): Boolean!
+  removeRecipe(id: ID!): Boolean!
   removeUser(id: ID!): Boolean!
+  runSeed: SeedSummary!
   signup(signupInput: SignupInput!): User!
+  updateCategory(updateCategoryInput: UpdateCategoryInput!): Category!
+  updateIngredient(updateIngredientInput: UpdateIngredientInput!): Ingredient!
   updateMealPlanEntry(updateMealPlanEntryInput: UpdateMealPlanEntryInput!): MealPlan!
   updateMyMacros(updateMacrosInput: UpdateMacrosInput!): Macros!
+  updateRecipe(updateRecipeInput: UpdateRecipeInput!): Recipe!
   updateUser(updateUserInput: UpdateUserInput!): User!
   updateUserRole(id: ID!, role: Role!): User!
   verifyTwoFactor(verifyTwoFactorInput: VerifyTwoFactorInput!): Boolean!
@@ -92,10 +169,18 @@ type PlanDay {
 }
 
 type Query {
+  categories(paginationInput: PaginationInput): [Category!]!
+  category(id: ID!): Category!
   currentMealPlan: MealPlan!
+  fridge: [FridgeItem!]!
+  fridgeSuggestions(maxMissing: Int): [FridgeSuggestion!]!
+  ingredient(id: ID!): Ingredient!
+  ingredients(filterInput: IngredientFilterInput, paginationInput: PaginationInput): [Ingredient!]!
   me: User!
   mealPlan(id: ID!): MealPlan!
   mealPlans(paginationInput: PaginationInput, userId: ID): [MealPlan!]!
+  recipe(id: ID!): Recipe!
+  recipes(filterInput: RecipeFilterInput, paginationInput: PaginationInput): [Recipe!]!
   shoppingList(mealPlanId: ID): ShoppingList!
   user(id: ID!): User!
   users(paginationInput: PaginationInput): [User!]!
@@ -105,9 +190,11 @@ type Recipe {
   """Calorías por porción"""
   calories: Float!
   carbs: Float!
+  category: Category!
   description: String
   fat: Float!
   id: ID!
+  ingredients: [RecipeIngredient!]!
   name: String!
   prepTimeMinutes: Int!
   protein: Float!
@@ -116,10 +203,44 @@ type Recipe {
   servingSize: Int!
 }
 
+input RecipeFilterInput {
+  categoryId: ID
+  maxCalories: Float
+  maxPrepTime: Int
+  minProtein: Float
+  search: String
+}
+
+type RecipeIngredient {
+  ingredient: Ingredient!
+
+  """Cantidad para la receta completa"""
+  quantity: Float!
+  unit: Unit!
+}
+
+input RecipeIngredientInput {
+  ingredientId: ID!
+  quantity: Float!
+  unit: Unit!
+}
+
 """Roles de la aplicación"""
 enum Role {
   SUPERADMIN
   USER
+}
+
+type SeedCounter {
+  created: Int!
+  skipped: Int!
+}
+
+type SeedSummary {
+  admin: SeedCounter!
+  categories: SeedCounter!
+  ingredients: SeedCounter!
+  recipes: SeedCounter!
 }
 
 type ShoppingItem {
@@ -142,6 +263,17 @@ input SignupInput {
   password: String!
 }
 
+type SuggestedRecipe {
+  calories: Float!
+  carbs: Float!
+  category: Category!
+  fat: Float!
+  id: ID!
+  name: String!
+  prepTimeMinutes: Int!
+  protein: Float!
+}
+
 type TwoFactorSetup {
   otpauthUrl: String!
 
@@ -158,6 +290,21 @@ enum Unit {
   UNIT
 }
 
+input UpdateCategoryInput {
+  id: ID!
+  name: String
+}
+
+input UpdateIngredientInput {
+  caloriesPer100g: Float
+  carbsPer100g: Float
+  fatPer100g: Float
+  gramsPerUnit: Float
+  id: ID!
+  name: String
+  proteinPer100g: Float
+}
+
 input UpdateMacrosInput {
   dailyCalories: Int
   dailyCarbs: Int
@@ -168,6 +315,16 @@ input UpdateMacrosInput {
 input UpdateMealPlanEntryInput {
   entryId: ID!
   recipeId: ID!
+}
+
+input UpdateRecipeInput {
+  categoryId: ID
+  description: String
+  id: ID!
+  ingredients: [RecipeIngredientInput!]
+  name: String
+  prepTimeMinutes: Int
+  servingSize: Int
 }
 
 input UpdateUserInput {
