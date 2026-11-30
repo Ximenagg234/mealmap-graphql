@@ -21,8 +21,8 @@ No se debe compartir la base con otra versión de la aplicación, porque la migr
    |---|---|
    | `DATABASE_URL` | Cadena de conexión de Neon |
    | `SEED_KEY` | Llave aleatoria: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` |
-   | `ADMIN_EMAIL` | Correo del superadmin de demostración |
-   | `ADMIN_PASSWORD` | Contraseña fuerte, exclusiva de este proyecto |
+   | `SUPERADMIN_EMAIL` | Correo del superadmin de demostración |
+   | `SUPERADMIN_PASSWORD` | Contraseña fuerte, exclusiva de este proyecto |
 
 4. Pulsar **Apply** y esperar a que el servicio quede **Live**.
 

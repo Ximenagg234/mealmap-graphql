@@ -75,4 +75,4 @@ El plan semanal es el módulo 1 del enunciado: cada usuario gestiona sus propios
 
 - El enunciado menciona comentarios y reacciones. MealMap no tiene esas entidades: el módulo 2 son las recetas, que se vinculan a los planes.
 - Los roles se renombraron con una migración que conserva las cuentas existentes.
-- El stack se mantiene en NestJS 12 y npm, distinto del repositorio base (NestJS 11 y pnpm).
+- El stack sigue el del repositorio base: NestJS 11, pnpm, bcrypt y ESLint.

@@ -25,18 +25,18 @@ Es la migración de una API REST a GraphQL: conserva sus funcionalidades y regla
 
 ## Arranque rápido
 
-Requisitos: Node.js 24 y Docker Desktop.
+Requisitos: Node.js 24, pnpm 10 (`corepack enable`) y Docker Desktop.
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 docker compose up -d          # PostgreSQL
-npm run start:dev
+pnpm run start:dev
 ```
 
-La API queda en `http://localhost:3000/graphql`. Al abrir esa dirección en el navegador aparece **Apollo Sandbox** para explorar el esquema y ejecutar operaciones.
+La API queda en `http://localhost:9000/graphql`. Al abrir esa dirección en el navegador aparece **Apollo Sandbox** para explorar el esquema y ejecutar operaciones.
 
-En desarrollo las tablas se crean solas y el superadmin se crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Para cargar el catálogo (5 categorías, 77 ingredientes y 81 recetas) se ejecuta esta mutación con el encabezado `x-seed-key` igual a `SEED_KEY`:
+En desarrollo las tablas se crean solas y el superadmin se crea al arrancar con `SUPERADMIN_EMAIL` y `SUPERADMIN_PASSWORD`. Para cargar el catálogo (5 categorías, 77 ingredientes y 81 recetas) se ejecuta esta mutación con el encabezado `x-seed-key` igual a `SEED_KEY`:
 
 ```graphql
 mutation {
@@ -55,15 +55,17 @@ Es idempotente: solo crea lo que falta.
 
 | Variable | Descripción |
 |---|---|
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL (Docker Compose usa los mismos valores) |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL (Docker Compose usa los mismos valores) |
 | `DATABASE_URL` | Opcional; si existe reemplaza a las variables `DB_*` |
 | `DB_SSL` | `true` si la base exige SSL |
 | `NODE_ENV` | `production` desactiva `synchronize` y ejecuta las migraciones al arrancar |
-| `PORT` | Puerto HTTP (3000 por defecto) |
+| `DB_SYNC` | En desarrollo, `false` evita crear las tablas desde las entidades |
+| `PORT` | Puerto HTTP (9000 por defecto) |
+| `CORS_ORIGIN` | Orígenes permitidos en producción, separados por coma |
 | `JWT_SECRET` | Obligatoria. Secreto largo y aleatorio para firmar los tokens |
 | `JWT_EXPIRES_IN_SECONDS` | Duración del token (3600 por defecto) |
 | `SEED_KEY` | Llave de `runSeed`. Sin ella la carga de datos queda deshabilitada |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Superadmin inicial |
+| `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | Superadmin inicial |
 
 ## Autenticación y roles
 
@@ -73,6 +75,7 @@ Es idempotente: solo crea lo que falta.
 - `signup` siempre crea usuarios `USER`; el rol no forma parte de su entrada.
 - El rol se lee de la base en cada petición: un cambio de rol o un borrado aplica de inmediato.
 - `logout` revoca el token actual aunque no haya expirado.
+- El superadmin puede desactivar una cuenta con `updateUser` (`isActive: false`): pierde sus sesiones y no puede entrar, sin borrar sus datos.
 - 2FA opcional: `enableTwoFactor` entrega el QR y `verifyTwoFactor` lo activa. Desde entonces `login` exige `totpCode`.
 - Las contraseñas se guardan con bcrypt y no existen en el esquema.
 - La autorización tiene dos niveles: el rol (`@Auth`) y la propiedad del recurso, verificada en el servicio.
@@ -104,7 +107,7 @@ Es idempotente: solo crea lo que falta.
 | `removeUser(id)` | Mutation | Superadmin |
 | `updateMyMacros(updateMacrosInput)` | Mutation | Sesión (solo las propias) |
 
-El superadmin no puede cambiar su propio rol ni eliminarse. Al eliminar un usuario se borran sus planes y su nevera.
+El superadmin no puede cambiar su propio rol, desactivarse ni eliminarse. Al eliminar un usuario se borran sus planes y su nevera.
 
 ### Planes semanales (módulo 1)
 
@@ -162,10 +165,10 @@ Todas las entradas se validan con `class-validator`. Los campos no declarados en
 
 | Entrada | Campos y reglas |
 |---|---|
-| `SignupInput` | `email` válido (se guarda en minúsculas); `password` de 8 a 72 caracteres |
-| `LoginInput` | `email`, `password`; `totpCode` de 6 dígitos si el 2FA está activo |
+| `SignupInput` | `email` válido (se guarda en minúsculas); `password` de 8 a 16 caracteres |
+| `LoginInput` | `email`, `password` (hasta 72); `totpCode` de 6 dígitos si el 2FA está activo |
 | `VerifyTwoFactorInput` | `code` de 6 dígitos |
-| `CreateUserInput` / `UpdateUserInput` | Reglas de `SignupInput` y `role` opcional |
+| `CreateUserInput` / `UpdateUserInput` | Reglas de `SignupInput` y `role` opcional; al actualizar, también `isActive` |
 | `PaginationInput` | `limit` de 1 a 100 (10 por defecto); `skip` desde 0 |
 | `UpdateMacrosInput` | Enteros: `dailyCalories` 500–10000, `dailyProtein` 0–1000, `dailyCarbs` 0–1500, `dailyFat` 0–500 |
 | `CreateCategoryInput` | `name` de 2 a 60 caracteres |
@@ -213,13 +216,13 @@ Hay fragments anidados (`UserFields` incluye `UserBasic`; `RecipeDetail` incluye
 
 ## Errores
 
-Cada error llega en `errors` con un mensaje y un código estable en `extensions.code`. Cuando falla la validación, `extensions.details` lista cada regla incumplida. No se exponen trazas ni detalles internos.
+Cada servicio registra sus errores con `Logger` y los traduce en `handleException`; lo que no se reconoce sale como error interno. Cada error llega en `errors` con un mensaje y un código estable en `extensions.code`. Cuando falla la validación, `extensions.details` lista cada regla incumplida. No se exponen trazas ni detalles internos.
 
 | Código | Cuándo ocurre |
 |---|---|
 | `BAD_REQUEST` | Una entrada no cumple las reglas |
 | `BAD_USER_INPUT` | Falta una variable obligatoria o su tipo no corresponde |
-| `GRAPHQL_VALIDATION_FAILED` | La operación pide campos o argumentos que no existen |
+| `GRAPHQL_VALIDATION_FAILED` | La operación pide campos o argumentos que no existen, o supera 8 niveles de profundidad |
 | `GRAPHQL_PARSE_FAILED` | El documento tiene errores de sintaxis |
 | `UNAUTHENTICATED` | Falta el token, es inválido, expiró o fue revocado; credenciales o código 2FA incorrectos |
 | `FORBIDDEN` | El rol no alcanza, el registro es de otro usuario o la llave del seed es incorrecta |
@@ -240,7 +243,7 @@ Para probar el despliegue solo cambian `baseUrl` y las credenciales. Desde la te
 ```bash
 npx --yes newman@6 run postman/MealMap-GraphQL.postman_collection.json \
   -e postman/MealMap-GraphQL.postman_environment.json \
-  --env-var seedKey=<SEED_KEY> --env-var adminEmail=<ADMIN_EMAIL> --env-var adminPassword=<ADMIN_PASSWORD>
+  --env-var seedKey=<SEED_KEY> --env-var adminEmail=<SUPERADMIN_EMAIL> --env-var adminPassword=<SUPERADMIN_PASSWORD>
 ```
 
 ## Estructura y diseño
@@ -264,19 +267,23 @@ src/
 
 Cada módulo separa el *resolver* (expone operaciones y delega) del *servicio* (reglas de negocio y datos). Las entradas están en `dto/` y los tipos del esquema en `types/`.
 
-Stack: NestJS 12, GraphQL code-first con Apollo Server, TypeORM con PostgreSQL 16, Passport JWT, `otplib`, `class-validator`, `dataloader`, Vitest y oxlint.
+Stack: Node.js 24 con pnpm, NestJS 11, TypeScript 5, GraphQL code-first con Apollo Server, TypeORM con PostgreSQL 16, Passport JWT, `bcrypt`, `class-validator`, ESLint y Prettier.
+
+Dependencias añadidas al stack base: `otplib` y `qrcode` (2FA de la aplicación original), `dataloader` (evita consultas repetidas en relaciones) y Vitest (pruebas con módulos ES).
 
 ## Pruebas y scripts
 
 | Comando | Qué hace |
 |---|---|
-| `npm run start:dev` | Arranca con recarga automática |
-| `npm run build` | Compila a `dist/` |
-| `npm run lint` / `npm run format` | Análisis estático y formato |
-| `npm test` | Pruebas unitarias (sin base de datos) |
-| `npm run test:e2e` | Pruebas de integración contra PostgreSQL |
-| `npm run test:ci` | Todas las pruebas con cobertura mínima del 80 % |
-| `npm run migration:run` | Ejecuta las migraciones pendientes |
+| `pnpm run start:dev` | Arranca con recarga automática |
+| `pnpm run build` | Compila a `dist/` |
+| `pnpm run lint` / `pnpm run format` | Análisis estático y formato |
+| `pnpm test` | Pruebas unitarias (sin base de datos) |
+| `pnpm run test:e2e` | Pruebas de integración contra PostgreSQL |
+| `pnpm run test:ci` | Todas las pruebas; exige 100 % de cobertura |
+| `pnpm run migration:run` | Ejecuta las migraciones pendientes |
+
+La cobertura se mide sobre todo `src/` (líneas, sentencias, funciones y ramas). Solo se descartan las ramas que el compilador genera para los metadatos de los decoradores, que no existen en el código fuente.
 
 Las pruebas de integración usan la base `mealmap_test`, que se recrea sola; no tocan la base de desarrollo. GitHub Actions ejecuta lint, build, pruebas y la colección de Postman en cada push, y solo entonces despliega `main`.
 
@@ -294,15 +301,18 @@ El servicio gratuito se duerme sin tráfico y la primera petición puede tardar 
 ### No desarrollado
 
 - **Comentarios y reacciones.** La aplicación de origen no tiene esas entidades; el módulo relacionado son las recetas, vinculadas a los planes.
-- **Límites de profundidad y complejidad** de las consultas, y límite de peticiones por cliente.
-- **Usuarios inactivos.** No hay desactivación; un usuario se elimina.
+- **Límite de complejidad** de las consultas y de peticiones por cliente (la profundidad sí está limitada).
 - **Paginación de la nevera y de las sugerencias**, que son listas acotadas por usuario.
 - **Limpieza periódica** de tokens revocados ya vencidos y **cifrado** del secreto del 2FA en la base.
 - **Nevera para el superadmin:** se mantiene la regla original, exclusiva del rol `USER`.
 
 ### Diferencias con el repositorio base
 
-Se conserva el stack de la aplicación migrada para no reescribir lo que ya estaba probado: NestJS 12 (no 11), npm (no pnpm), `bcryptjs` (no `bcrypt`), oxlint (no ESLint) y Vitest. La contraseña mantiene su regla original de 8 a 72 caracteres.
+- La autenticación y los usuarios están en dos módulos (`auth/` y `users/`), como en la aplicación migrada, en lugar de un único `user/`.
+- Los tipos de respuesta están en `types/*.type.ts`, separados de las entidades de TypeORM, para que ninguna columna se publique por accidente.
+- Las transacciones usan `manager.transaction`, que administra el `QueryRunner` internamente.
+- Las pruebas usan Vitest en lugar de Jest.
+- `@nestjs/graphql` y `@nestjs/apollo` usan la versión 13, la compatible con NestJS 11.
 
 La introspección y Apollo Sandbox quedan habilitados en producción de forma deliberada, para poder revisar la API.
 
