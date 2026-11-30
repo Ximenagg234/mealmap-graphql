@@ -164,4 +164,22 @@ describe('generateWeeklyPlan', () => {
 
     expect(plan).toHaveLength(28);
   });
+
+  it('desempata por id las recetas con el mismo nombre', () => {
+    const twins = ['b', 'a'].map((id) => ({
+      ...buildRecipe(id, 'Snack', 300),
+      name: 'Igual',
+    }));
+
+    const plan = generateWeeklyPlan(twins, goals);
+
+    expect(plan[0].recipeId).toBe('a');
+  });
+
+  it('repite receta en el día cuando no hay otra', () => {
+    const plan = generateWeeklyPlan([buildRecipe('x', 'Snack', 300)], goals);
+
+    expect(plan).toHaveLength(28);
+    expect(new Set(plan.map((meal) => meal.recipeId))).toEqual(new Set(['x']));
+  });
 });

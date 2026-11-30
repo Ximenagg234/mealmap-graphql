@@ -1,10 +1,25 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, Plugin } from 'vitest/config';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 // Cobertura combinada: pruebas unitarias + pruebas de integración (Supertest) en una sola corrida.
-// El enunciado del taller exige cubrir al menos el 80 % del código fuente.
+// La corrida falla si algo del código fuente queda sin cubrir.
+// Para los metadatos de los decoradores el compilador genera `typeof X === "undefined" ? ...`.
+// Esas ramas no existen en el código fuente, así que se excluyen de la medición.
+const ignoreDecoratorMetadata: Plugin = {
+  name: 'ignore-decorator-metadata',
+  enforce: 'post',
+  transform(code, id) {
+    if (!id.endsWith('.ts')) return null;
+    const guard = /typeof (\w+) === "undefined" \? Object : \1\b/g;
+    return {
+      code: code.replace(guard, '/* v8 ignore next */ $&'),
+      map: null,
+    };
+  },
+};
+
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths(), ignoreDecoratorMetadata],
   test: {
     globals: true,
     root: './',
@@ -18,11 +33,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // data-source.ts es solo el punto de entrada del CLI de migraciones, no lo carga la app
-      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/database/data-source.ts'],
+      exclude: ['src/**/*.spec.ts'],
       reporter: ['text', 'text-summary'],
-      // Si la cobertura baja de estos valores, la corrida falla (y por tanto el pipeline)
-      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+      thresholds: {
+        lines: 100,
+        statements: 100,
+        functions: 100,
+        branches: 100,
+      },
     },
   },
 });
