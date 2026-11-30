@@ -53,7 +53,7 @@ El servicio gratuito se duerme tras un tiempo sin tráfico y la primera petició
 
 | Síntoma | Causa y solución |
 |---|---|
-| `nest: not found` al compilar | El comando debe ser `npm ci --include=dev && npm run build` |
+| `nest: not found` al compilar | El comando debe ser `pnpm install --frozen-lockfile --prod=false && pnpm run build` |
 | Error de conexión por SSL | Definir `DB_SSL=true` |
 | La aplicación no arranca | Revisar `DATABASE_URL` y `JWT_SECRET` en *Environment* |
 | `runSeed` responde `FORBIDDEN` | `x-seed-key` no coincide con `SEED_KEY` |

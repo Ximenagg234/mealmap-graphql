@@ -46,23 +46,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # La versión de pnpm se toma de "packageManager" en package.json
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
 
       - name: Instalar dependencias
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
       # Falla si la cobertura combinada queda por debajo del 80 % (ver vitest.config.coverage.ts)
       - name: Pruebas unitarias y de integración con cobertura
-        run: npm run test:ci
+        run: pnpm run test:ci
 
   postman:
     name: Pruebas de Postman (Newman)
@@ -103,16 +106,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # La versión de pnpm se toma de "packageManager" en package.json
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
 
       - name: Instalar dependencias
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
       - name: Levantar la API en segundo plano
         run: nohup node dist/main > api.log 2>&1 &

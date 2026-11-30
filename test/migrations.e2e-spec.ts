@@ -31,7 +31,7 @@ describe('Migraciones (e2e)', () => {
     // Se toma la lista de entidades de la app real: así, una entidad nueva queda incluida sola
     const { app, dataSource: appDataSource } = await createTestApp();
     const entities = appDataSource.entityMetadatas.map(
-      (m) => m.target as Function,
+      (m) => m.target as new () => object,
     );
     await app.close();
 

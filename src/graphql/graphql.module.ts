@@ -20,8 +20,12 @@ import { formatError } from './format-error.js';
         sortSchema: true,
         // Apollo Sandbox queda disponible también en el despliegue para poder revisar la API
         graphiql: false,
+        playground: false,
         introspection: true,
-        plugins: [ApolloServerPluginLandingPageLocalDefault()],
+        // El driver tipa los plugins con la variante CommonJS de Apollo; en ejecución son iguales
+        plugins: [
+          ApolloServerPluginLandingPageLocalDefault(),
+        ] as unknown as ApolloDriverConfig['plugins'],
         context: ({ req }: { req: unknown }) => ({ req }),
         formatError,
       }),
