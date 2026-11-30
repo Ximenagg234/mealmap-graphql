@@ -36,7 +36,7 @@ import { UpdateIngredientDto } from './dto/update-ingredient.dto.js';
 import { IngredientsService } from './ingredients.service.js';
 
 const NOT_FOUND = 'No existe un ingrediente con ese id';
-const ONLY_ADMIN = 'Solo un ADMIN puede modificar el catálogo';
+const ONLY_ADMIN = 'Solo un superadmin puede modificar el catálogo';
 const DUPLICATED = 'Ya existe un ingrediente con ese nombre';
 
 @ApiTags('Ingredients')
@@ -72,9 +72,9 @@ export class IngredientsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Crear un ingrediente (ADMIN)',
+    summary: 'Crear un ingrediente (superadmin)',
     description:
       'Los valores nutricionales son por 100 g, entre 0 y 900 y con máximo 2 decimales.',
   })
@@ -91,9 +91,9 @@ export class IngredientsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Editar un ingrediente (ADMIN)',
+    summary: 'Editar un ingrediente (superadmin)',
     description:
       'Actualización parcial. Si cambia algún valor nutricional o `gramsPerUnit`, se recalculan los macros por porción de todas las recetas que lo usan.',
   })
@@ -115,9 +115,9 @@ export class IngredientsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Eliminar un ingrediente (ADMIN)',
+    summary: 'Eliminar un ingrediente (superadmin)',
     description:
       'Solo se puede eliminar si ninguna receta lo usa. Se quita también de las neveras de los usuarios.',
   })

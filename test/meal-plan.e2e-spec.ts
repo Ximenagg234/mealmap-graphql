@@ -98,7 +98,7 @@ describe('Plan semanal y macros (e2e)', () => {
       ['proteína negativa', { dailyProtein: -5 }],
       ['carbohidratos que no son número', { dailyCarbs: 'muchos' }],
       ['grasas con decimales', { dailyFat: 60.5 }],
-      ['intento de cambiar el rol', { role: 'ADMIN' }],
+      ['intento de cambiar el rol', { role: 'superadmin' }],
     ])('responde 400 con %s', async (_caso, body) => {
       await http().patch('/users/me/macros').set(auth(anaToken)).send(body).expect(400);
     });

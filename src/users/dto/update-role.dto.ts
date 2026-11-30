@@ -5,7 +5,7 @@ import { Role } from '../enums/role.enum.js';
 export class UpdateRoleDto {
   @ApiProperty({
     enum: Role,
-    example: Role.ADMIN,
+    example: Role.SUPERADMIN,
     description: 'Rol nuevo del usuario',
   })
   @IsEnum(Role)

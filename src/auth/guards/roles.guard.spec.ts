@@ -33,25 +33,25 @@ describe('RolesGuard', () => {
   });
 
   it('permite al usuario cuyo rol está en la lista', () => {
-    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
+    reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN]);
 
-    expect(guard.canActivate(contextWith({ role: Role.ADMIN }))).toBe(true);
+    expect(guard.canActivate(contextWith({ role: Role.SUPERADMIN }))).toBe(true);
   });
 
   it('permite si el rol coincide con cualquiera de varios', () => {
-    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN, Role.USER]);
+    reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN, Role.USER]);
 
     expect(guard.canActivate(contextWith({ role: Role.USER }))).toBe(true);
   });
 
   it('niega al usuario cuyo rol no está en la lista', () => {
-    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
+    reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN]);
 
     expect(guard.canActivate(contextWith({ role: Role.USER }))).toBe(false);
   });
 
   it('lee el usuario del contexto de GraphQL', () => {
-    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
+    reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN]);
     const context = {
       getHandler: () => undefined,
       getClass: () => undefined,
@@ -59,7 +59,7 @@ describe('RolesGuard', () => {
       getArgs: () => [
         undefined,
         {},
-        { req: { user: { role: Role.ADMIN } } },
+        { req: { user: { role: Role.SUPERADMIN } } },
         undefined,
       ],
     } as unknown as ExecutionContext;
@@ -68,7 +68,7 @@ describe('RolesGuard', () => {
   });
 
   it('niega si no hay usuario en la petición (falla cerrado)', () => {
-    reflector.getAllAndOverride.mockReturnValue([Role.ADMIN]);
+    reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN]);
 
     expect(guard.canActivate(contextWith(undefined))).toBe(false);
   });

@@ -39,7 +39,7 @@ import { UpdateRecipeDto } from './dto/update-recipe.dto.js';
 import { RecipesService } from './recipes.service.js';
 
 const NOT_FOUND = 'No existe una receta con ese id';
-const ONLY_ADMIN = 'Solo un ADMIN puede modificar el catálogo';
+const ONLY_ADMIN = 'Solo un superadmin puede modificar el catálogo';
 const DUPLICATED = 'Ya existe una receta con ese nombre';
 const INVALID_BODY =
   "Un campo no es válido, hay campos que no existen (por ejemplo los macros, que los calcula el servidor), un ingrediente está repetido o se usa 'unidad' con un ingrediente sin gramsPerUnit";
@@ -84,9 +84,9 @@ export class RecipesController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Crear una receta (ADMIN)',
+    summary: 'Crear una receta (superadmin)',
     description:
       'Las cantidades son para la receta completa. Los macros por porción los calcula el servidor: suma los valores por 100 g de cada ingrediente (ml como g, `unidad` con gramsPerUnit) y divide entre `servingSize`.',
   })
@@ -104,9 +104,9 @@ export class RecipesController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Editar una receta (ADMIN)',
+    summary: 'Editar una receta (superadmin)',
     description:
       'Actualización parcial. Si se envía `ingredients`, reemplaza todas las líneas. Los macros se recalculan cuando cambian los ingredientes o `servingSize`.',
   })
@@ -127,9 +127,9 @@ export class RecipesController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Eliminar una receta (ADMIN)',
+    summary: 'Eliminar una receta (superadmin)',
     description:
       'Borra también sus líneas de ingredientes. No se puede si está asignada en algún plan semanal.',
   })

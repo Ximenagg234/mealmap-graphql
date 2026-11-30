@@ -39,11 +39,11 @@ export class AuthController {
   @Post('register')
   @ApiOperation({
     summary: 'Registrar un usuario nuevo',
-    description: 'Crea el usuario con rol USER. El email se guarda en minúsculas y la contraseña (8 a 72 caracteres) se almacena cifrada.',
+    description: 'Crea el usuario con rol user. El email se guarda en minúsculas y la contraseña (8 a 72 caracteres) se almacena cifrada.',
   })
   @ApiCreatedResponse({
     description: 'Usuario creado (nunca se devuelve la contraseña)',
-    schema: { example: { id: '4fd93762-1c76-4854-918b-26dc6659de5e', email: 'ana@example.com', role: 'USER' } },
+    schema: { example: { id: '4fd93762-1c76-4854-918b-26dc6659de5e', email: 'ana@example.com', role: 'user' } },
   })
   @ApiBadRequestResponse({ description: 'Email inválido, contraseña muy corta o campos que no existen (por ejemplo "role")' })
   @ApiConflictResponse({ description: 'El email ya está registrado' })

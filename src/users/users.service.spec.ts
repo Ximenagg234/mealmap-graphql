@@ -162,15 +162,15 @@ describe('UsersService: administración de roles', () => {
     it('cambia el rol y devuelve el usuario con el rol nuevo', async () => {
       usersRepository.findOneBy.mockResolvedValue({ ...storedUser });
 
-      const result = await service.changeRole('admin-1', 'user-1', Role.ADMIN);
+      const result = await service.changeRole('admin-1', 'user-1', Role.SUPERADMIN);
 
       expect(usersRepository.update).toHaveBeenCalledWith('user-1', {
-        role: Role.ADMIN,
+        role: Role.SUPERADMIN,
       });
       expect(result).toEqual({
         id: 'user-1',
         email: 'ana@example.com',
-        role: Role.ADMIN,
+        role: Role.SUPERADMIN,
         twoFAEnabled: false,
         createdAt,
       });
@@ -189,7 +189,7 @@ describe('UsersService: administración de roles', () => {
       usersRepository.findOneBy.mockResolvedValue(null);
 
       await expect(
-        service.changeRole('admin-1', 'missing', Role.ADMIN),
+        service.changeRole('admin-1', 'missing', Role.SUPERADMIN),
       ).rejects.toThrow(new NotFoundException('Usuario no encontrado'));
       expect(usersRepository.update).not.toHaveBeenCalled();
     });

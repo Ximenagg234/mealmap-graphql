@@ -34,7 +34,7 @@ import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
 
 const NOT_FOUND = 'No existe una categoría con ese id';
-const ONLY_ADMIN = 'Solo un ADMIN puede modificar el catálogo';
+const ONLY_ADMIN = 'Solo un superadmin puede modificar el catálogo';
 const DUPLICATED = 'Ya existe una categoría con ese nombre';
 
 @ApiTags('Categories')
@@ -69,9 +69,9 @@ export class CategoriesController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Crear una categoría (ADMIN)',
+    summary: 'Crear una categoría (superadmin)',
     description:
       'El nombre se guarda sin espacios al inicio ni al final y no puede repetirse (sin distinguir mayúsculas).',
   })
@@ -88,8 +88,8 @@ export class CategoriesController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  @ApiOperation({ summary: 'Renombrar una categoría (ADMIN)' })
+  @Roles(Role.SUPERADMIN)
+  @ApiOperation({ summary: 'Renombrar una categoría (superadmin)' })
   @ApiOkResponse({ type: CategoryResponse })
   @ApiBadRequestResponse({
     description: 'El id no es un UUID o el nombre no es válido',
@@ -107,9 +107,9 @@ export class CategoriesController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiOperation({
-    summary: 'Eliminar una categoría (ADMIN)',
+    summary: 'Eliminar una categoría (superadmin)',
     description: 'Solo se puede eliminar si ninguna receta la usa.',
   })
   @ApiNoContentResponse({ description: 'Categoría eliminada' })

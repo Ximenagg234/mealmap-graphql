@@ -47,7 +47,7 @@ import { FridgeService } from './fridge.service.js';
   description: 'Falta el token, es inválido, expiró o la sesión fue cerrada',
 })
 @ApiForbiddenResponse({
-  description: 'Solo los usuarios con rol USER tienen nevera',
+  description: 'Solo los usuarios con rol user tienen nevera',
 })
 export class FridgeController {
   constructor(private readonly fridgeService: FridgeService) {}

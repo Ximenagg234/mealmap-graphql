@@ -58,7 +58,7 @@ describe('Administración de roles (e2e)', () => {
       await http().get('/users').expect(401);
       await http()
         .patch(`/users/${anaId}/role`)
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(401);
     });
 
@@ -67,7 +67,7 @@ describe('Administración de roles (e2e)', () => {
       await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(anaToken))
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(403);
     });
   });
@@ -86,7 +86,7 @@ describe('Administración de roles (e2e)', () => {
       const admin = res.body.find(
         (u: { email: string }) => u.email === process.env.ADMIN_EMAIL,
       );
-      expect(admin.role).toBe('ADMIN');
+      expect(admin.role).toBe('superadmin');
       adminId = admin.id;
     });
   });
@@ -96,12 +96,12 @@ describe('Administración de roles (e2e)', () => {
       const res = await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(200);
       expect(res.body).toMatchObject({
         id: anaId,
         email: anaEmail,
-        role: 'ADMIN',
+        role: 'superadmin',
       });
       expect(res.body).not.toHaveProperty('password');
 
@@ -116,18 +116,18 @@ describe('Administración de roles (e2e)', () => {
       const res = await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(200);
-      expect(res.body.role).toBe('ADMIN');
+      expect(res.body.role).toBe('superadmin');
     });
 
     it('lo vuelve a dejar como USER', async () => {
       const res = await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'USER' })
+        .send({ role: 'user' })
         .expect(200);
-      expect(res.body.role).toBe('USER');
+      expect(res.body.role).toBe('user');
 
       const newToken = await login(anaEmail);
       await http().get('/_probe/admin').set(auth(newToken)).expect(403);
@@ -137,7 +137,7 @@ describe('Administración de roles (e2e)', () => {
       const res = await http()
         .patch(`/users/${unknownId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(404);
       expect(res.body.message).toBe('Usuario no encontrado');
     });
@@ -146,7 +146,7 @@ describe('Administración de roles (e2e)', () => {
       await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'SUPERADMIN' })
+        .send({ role: 'owner' })
         .expect(400);
     });
 
@@ -154,7 +154,7 @@ describe('Administración de roles (e2e)', () => {
       await http()
         .patch('/users/no-es-uuid/role')
         .set(auth(adminToken))
-        .send({ role: 'ADMIN' })
+        .send({ role: 'superadmin' })
         .expect(400);
     });
 
@@ -162,7 +162,7 @@ describe('Administración de roles (e2e)', () => {
       const res = await http()
         .patch(`/users/${adminId}/role`)
         .set(auth(adminToken))
-        .send({ role: 'USER' })
+        .send({ role: 'user' })
         .expect(400);
       expect(res.body.message).toBe('No puedes cambiar tu propio rol');
     });

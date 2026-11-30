@@ -58,7 +58,7 @@ describe('Auth (e2e)', () => {
       ['email inválido', { email: 'no-es-email', password: 'password123' }],
       ['contraseña corta', { email: 'b@example.com', password: '123' }],
       ['faltan campos', {}],
-      ['intento de asignar rol', { email: 'c@example.com', password: 'password123', role: 'ADMIN' }],
+      ['intento de asignar rol', { email: 'c@example.com', password: 'password123', role: 'superadmin' }],
     ])('responde 400 con %s', async (_caso, body) => {
       await http().post('/auth/register').send(body).expect(400);
     });

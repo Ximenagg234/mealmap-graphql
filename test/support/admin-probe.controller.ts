@@ -9,7 +9,7 @@ import { Role } from '../../src/users/enums/role.enum.js';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AdminProbeController {
   @Get('admin')
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   adminOnly() {
     return { ok: true };
   }

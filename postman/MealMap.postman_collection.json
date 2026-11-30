@@ -128,10 +128,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Crea el usuario con rol USER', () => {",
+                  "pm.test('Crea el usuario con rol user', () => {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.email).to.eql(pm.collectionVariables.get('userEmail'));",
-                  "  pm.expect(json.role).to.eql('USER');",
+                  "  pm.expect(json.role).to.eql('user');",
                   "});",
                   "pm.test('No expone la contraseña', () => pm.expect(pm.response.json()).to.not.have.property('password'));"
                 ]
@@ -224,7 +224,7 @@
           ]
         },
         {
-          "name": "POST /auth/register - intento de asignarse ADMIN (400)",
+          "name": "POST /auth/register - intento de asignarse superadmin (400)",
           "request": {
             "method": "POST",
             "header": [
@@ -245,7 +245,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"intruso@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"ADMIN\"\n}",
+              "raw": "{\n  \"email\": \"intruso@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"superadmin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -398,9 +398,9 @@
                   "  return JSON.parse(CryptoJS.enc.Base64.parse(part).toString(CryptoJS.enc.Utf8));",
                   "}",
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('El token trae rol ADMIN', () => {",
+                  "pm.test('El token trae rol superadmin', () => {",
                   "  const payload = decodeJwt(pm.response.json().accessToken);",
-                  "  pm.expect(payload.role).to.eql('ADMIN');",
+                  "  pm.expect(payload.role).to.eql('superadmin');",
                   "});"
                 ]
               }
@@ -928,7 +928,7 @@
     },
     {
       "name": "4. Catálogo - categorías",
-      "description": "Lectura para cualquier usuario autenticado; escritura solo ADMIN. Inicia sesión con el admin y con un usuario nuevo.",
+      "description": "Lectura para cualquier usuario autenticado; escritura solo superadmin. Inicia sesión con el admin y con un usuario nuevo.",
       "item": [
         {
           "name": "POST /auth/login - administrador (token para el catálogo)",
@@ -959,7 +959,7 @@
                 }
               }
             },
-            "description": "Guarda el token del ADMIN para las carpetas del catálogo."
+            "description": "Guarda el token del superadmin para las carpetas del catálogo."
           },
           "event": [
             {
@@ -968,7 +968,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Guarda el token del ADMIN', () => {",
+                  "pm.test('Guarda el token del superadmin', () => {",
                   "  const token = pm.response.json().accessToken;",
                   "  pm.expect(token.split('.')).to.have.lengthOf(3);",
                   "  pm.collectionVariables.set('adminToken', token);",
@@ -1026,7 +1026,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Crea el usuario con rol USER', () => pm.expect(pm.response.json().role).to.eql('USER'));"
+                  "pm.test('Crea el usuario con rol user', () => pm.expect(pm.response.json().role).to.eql('user'));"
                 ]
               }
             }
@@ -1069,7 +1069,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Guarda el token del USER', () => {",
+                  "pm.test('Guarda el token del user', () => {",
                   "  const token = pm.response.json().accessToken;",
                   "  pm.expect(token.split('.')).to.have.lengthOf(3);",
                   "  pm.collectionVariables.set('catalogUserToken', token);",
@@ -1110,7 +1110,7 @@
           ]
         },
         {
-          "name": "GET /categories - como USER",
+          "name": "GET /categories - como user",
           "request": {
             "method": "GET",
             "header": [],
@@ -1153,7 +1153,7 @@
           ]
         },
         {
-          "name": "POST /categories - como USER (403)",
+          "name": "POST /categories - como user (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -1173,7 +1173,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Categoría de un USER\"\n}",
+              "raw": "{\n  \"name\": \"Categoría de un user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1204,7 +1204,7 @@
           ]
         },
         {
-          "name": "POST /categories - crear como ADMIN",
+          "name": "POST /categories - crear como superadmin",
           "request": {
             "method": "POST",
             "header": [
@@ -1498,7 +1498,7 @@
           ]
         },
         {
-          "name": "PATCH /categories/:id - renombrar como ADMIN",
+          "name": "PATCH /categories/:id - renombrar como superadmin",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1560,7 +1560,7 @@
           ]
         },
         {
-          "name": "PATCH /categories/:id - como USER (403)",
+          "name": "PATCH /categories/:id - como user (403)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1581,7 +1581,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Intento de un USER\"\n}",
+              "raw": "{\n  \"name\": \"Intento de un user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1618,7 +1618,7 @@
       "description": "Búsqueda, creación, validaciones y permisos. Crea los ingredientes A (por gramos) y B (con gramsPerUnit).",
       "item": [
         {
-          "name": "GET /ingredients?search=pollo - buscar como USER",
+          "name": "GET /ingredients?search=pollo - buscar como user",
           "request": {
             "method": "GET",
             "header": [],
@@ -1666,7 +1666,7 @@
           ]
         },
         {
-          "name": "POST /ingredients - como USER (403)",
+          "name": "POST /ingredients - como user (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -1686,7 +1686,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Ingrediente de un USER\",\n  \"caloriesPer100g\": 100,\n  \"proteinPer100g\": 1,\n  \"carbsPer100g\": 1,\n  \"fatPer100g\": 1\n}",
+              "raw": "{\n  \"name\": \"Ingrediente de un user\",\n  \"caloriesPer100g\": 100,\n  \"proteinPer100g\": 1,\n  \"carbsPer100g\": 1,\n  \"fatPer100g\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2034,7 +2034,7 @@
           ]
         },
         {
-          "name": "PATCH /ingredients/:id - como USER (403)",
+          "name": "PATCH /ingredients/:id - como user (403)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2144,7 +2144,7 @@
       "description": "Filtros, macros calculados por el servidor, recálculo al editar un ingrediente y borrados bloqueados (409).",
       "item": [
         {
-          "name": "GET /recipes?maxPrepTime=20 - filtrar como USER",
+          "name": "GET /recipes?maxPrepTime=20 - filtrar como user",
           "request": {
             "method": "GET",
             "header": [],
@@ -2235,7 +2235,7 @@
           ]
         },
         {
-          "name": "POST /recipes - como USER (403)",
+          "name": "POST /recipes - como user (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -2255,7 +2255,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Receta de un USER\",\n  \"prepTimeMinutes\": 10,\n  \"servingSize\": 1,\n  \"categoryId\": \"{{categoryId}}\",\n  \"ingredients\": [{ \"ingredientId\": \"{{ingredientAId}}\", \"quantity\": 100, \"unit\": \"g\" }]\n}",
+              "raw": "{\n  \"name\": \"Receta de un user\",\n  \"prepTimeMinutes\": 10,\n  \"servingSize\": 1,\n  \"categoryId\": \"{{categoryId}}\",\n  \"ingredients\": [{ \"ingredientId\": \"{{ingredientAId}}\", \"quantity\": 100, \"unit\": \"g\" }]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2442,7 +2442,7 @@
           ]
         },
         {
-          "name": "POST /recipes - crear como ADMIN (macros calculados)",
+          "name": "POST /recipes - crear como superadmin (macros calculados)",
           "request": {
             "method": "POST",
             "header": [
@@ -2792,7 +2792,7 @@
           ]
         },
         {
-          "name": "PATCH /recipes/:id - cambiar porciones como ADMIN",
+          "name": "PATCH /recipes/:id - cambiar porciones como superadmin",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2926,7 +2926,7 @@
     },
     {
       "name": "7. Nevera",
-      "description": "Nevera del usuario (rol USER) y sugerencias de recetas con lo que tiene.",
+      "description": "Nevera del usuario (rol user) y sugerencias de recetas con lo que tiene.",
       "item": [
         {
           "name": "GET /fridge - sin token (401)",
@@ -2959,7 +2959,7 @@
           ]
         },
         {
-          "name": "GET /fridge - como ADMIN (403, solo USER tiene nevera)",
+          "name": "GET /fridge - como superadmin (403, solo user tiene nevera)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3642,7 +3642,7 @@
       "description": "Borra lo que crearon las carpetas 4 a 7 para no dejar datos de prueba.",
       "item": [
         {
-          "name": "DELETE /recipes/:id - como USER (403)",
+          "name": "DELETE /recipes/:id - como user (403)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -3949,7 +3949,7 @@
     },
     {
       "name": "9. Usuarios - roles",
-      "description": "El ADMIN lista los usuarios y les asigna el rol con PATCH /users/:id/role. Registra un usuario nuevo, lo promueve a ADMIN y lo vuelve a dejar como USER.",
+      "description": "El superadmin lista los usuarios y les asigna el rol con PATCH /users/:id/role. Registra un usuario nuevo, lo promueve a superadmin y lo vuelve a dejar como user.",
       "item": [
         {
           "name": "POST /auth/register - usuario para roles",
@@ -3980,7 +3980,7 @@
                 }
               }
             },
-            "description": "Usuario nuevo al que el ADMIN le cambia el rol."
+            "description": "Usuario nuevo al que el superadmin le cambia el rol."
           },
           "event": [
             {
@@ -3999,9 +3999,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Crea el usuario con rol USER y guarda su id', () => {",
+                  "pm.test('Crea el usuario con rol user y guarda su id', () => {",
                   "  const user = pm.response.json();",
-                  "  pm.expect(user.role).to.eql('USER');",
+                  "  pm.expect(user.role).to.eql('user');",
                   "  pm.collectionVariables.set('rolesUserId', user.id);",
                   "});"
                 ]
@@ -4046,7 +4046,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Guarda el token del USER', () => {",
+                  "pm.test('Guarda el token del user', () => {",
                   "  const token = pm.response.json().accessToken;",
                   "  pm.expect(token.split('.')).to.have.lengthOf(3);",
                   "  pm.collectionVariables.set('rolesUserToken', token);",
@@ -4057,7 +4057,7 @@
           ]
         },
         {
-          "name": "GET /users - como ADMIN (200, sin contraseñas)",
+          "name": "GET /users - como superadmin (200, sin contraseñas)",
           "request": {
             "method": "GET",
             "header": [],
@@ -4080,7 +4080,7 @@
                 }
               ]
             },
-            "description": "Guarda el id del ADMIN para probar que no puede cambiar su propio rol."
+            "description": "Guarda el id del superadmin para probar que no puede cambiar su propio rol."
           },
           "event": [
             {
@@ -4094,10 +4094,10 @@
                   "    pm.expect(user).to.have.all.keys('id', 'email', 'role', 'twoFAEnabled', 'createdAt');",
                   "  });",
                   "});",
-                  "pm.test('Incluye al ADMIN y al usuario nuevo', () => {",
+                  "pm.test('Incluye al superadmin y al usuario nuevo', () => {",
                   "  const users = pm.response.json();",
                   "  const admin = users.find((u) => u.email === pm.environment.get('adminEmail'));",
-                  "  pm.expect(admin.role).to.eql('ADMIN');",
+                  "  pm.expect(admin.role).to.eql('superadmin');",
                   "  pm.collectionVariables.set('adminUserId', admin.id);",
                   "  pm.expect(users.map((u) => u.id)).to.include(pm.collectionVariables.get('rolesUserId'));",
                   "});"
@@ -4107,7 +4107,7 @@
           ]
         },
         {
-          "name": "GET /users - como USER (403)",
+          "name": "GET /users - como user (403)",
           "request": {
             "method": "GET",
             "header": [],
@@ -4144,7 +4144,7 @@
           ]
         },
         {
-          "name": "PATCH /users/:id/role - promover a ADMIN (200)",
+          "name": "PATCH /users/:id/role - promover a superadmin (200)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -4176,7 +4176,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"ADMIN\"\n}",
+              "raw": "{\n  \"role\": \"superadmin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4192,10 +4192,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('El usuario queda con rol ADMIN', () => {",
+                  "pm.test('El usuario queda con rol superadmin', () => {",
                   "  const user = pm.response.json();",
                   "  pm.expect(user.id).to.eql(pm.collectionVariables.get('rolesUserId'));",
-                  "  pm.expect(user.role).to.eql('ADMIN');",
+                  "  pm.expect(user.role).to.eql('superadmin');",
                   "  pm.expect(user).to.not.have.property('password');",
                   "});"
                 ]
@@ -4236,7 +4236,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"USER\"\n}",
+              "raw": "{\n  \"role\": \"user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4291,7 +4291,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"ADMIN\"\n}",
+              "raw": "{\n  \"role\": \"superadmin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4313,7 +4313,7 @@
           ]
         },
         {
-          "name": "PATCH /users/:id/role - volver a USER (200)",
+          "name": "PATCH /users/:id/role - volver a user (200)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -4345,7 +4345,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"USER\"\n}",
+              "raw": "{\n  \"role\": \"user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4360,7 +4360,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('El usuario vuelve a tener rol USER', () => pm.expect(pm.response.json().role).to.eql('USER'));"
+                  "pm.test('El usuario vuelve a tener rol user', () => pm.expect(pm.response.json().role).to.eql('user'));"
                 ]
               }
             }
@@ -4422,7 +4422,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Rol USER', () => pm.expect(pm.response.json().role).to.eql('USER'));"
+                  "pm.test('Rol user', () => pm.expect(pm.response.json().role).to.eql('user'));"
                 ]
               }
             }
@@ -4571,7 +4571,7 @@
           ]
         },
         {
-          "name": "POST /meal-plan/generate - como ADMIN (403, solo USER)",
+          "name": "POST /meal-plan/generate - como superadmin (403, solo user)",
           "request": {
             "method": "POST",
             "header": [],
@@ -4609,7 +4609,7 @@
           ]
         },
         {
-          "name": "GET /meal-plan - como ADMIN (403)",
+          "name": "GET /meal-plan - como superadmin (403)",
           "request": {
             "method": "GET",
             "header": [],
@@ -4646,7 +4646,7 @@
           ]
         },
         {
-          "name": "GET /meal-plan/shopping-list - como ADMIN (403)",
+          "name": "GET /meal-plan/shopping-list - como superadmin (403)",
           "request": {
             "method": "GET",
             "header": [],
@@ -4983,7 +4983,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"ADMIN\"\n}",
+              "raw": "{\n  \"role\": \"superadmin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

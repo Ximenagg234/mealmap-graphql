@@ -13,7 +13,7 @@ describe('JwtStrategy', () => {
   const payload: JwtPayload = {
     sub: 'user-1',
     email: 'ana@example.com',
-    role: Role.ADMIN,
+    role: Role.SUPERADMIN,
     jti: 'jti-123',
     exp: 1_900_000_000,
   };
@@ -36,7 +36,7 @@ describe('JwtStrategy', () => {
     await expect(strategy.validate(payload)).resolves.toEqual({
       id: 'user-1',
       email: 'ana@example.com',
-      role: Role.ADMIN,
+      role: Role.SUPERADMIN,
       jti: 'jti-123',
       exp: 1_900_000_000,
     });

@@ -32,7 +32,7 @@ import { UsersService } from './users.service.js';
 const UNAUTHORIZED =
   'Falta el token, es inválido, expiró o la sesión fue cerrada';
 const ADMIN_ONLY =
-  'Solo los usuarios con rol ADMIN pueden administrar los roles';
+  'Solo los usuarios con rol superadmin pueden administrar los roles';
 
 @ApiTags('Users')
 @Controller('users')
@@ -41,12 +41,12 @@ export class UsersController {
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Listar usuarios',
     description:
-      'Devuelve los usuarios ordenados por fecha de registro, para que el ADMIN encuentre el id al que le va a cambiar el rol. Nunca incluye la contraseña ni el secreto del 2FA.',
+      'Devuelve los usuarios ordenados por fecha de registro, para que el superadmin encuentre el id al que le va a cambiar el rol. Nunca incluye la contraseña ni el secreto del 2FA.',
   })
   @ApiOkResponse({ type: UserResponseDto, isArray: true })
   @ApiUnauthorizedResponse({ description: UNAUTHORIZED })
@@ -80,12 +80,12 @@ export class UsersController {
 
   @Patch(':id/role')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.SUPERADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Asignar el rol de un usuario',
     description:
-      'El ADMIN cambia el rol de otro usuario (USER o ADMIN). Enviar el rol que ya tiene responde 200 sin cambios. El rol se lee del token, así que el cambio aplica desde el siguiente login del usuario.',
+      'El superadmin cambia el rol de otro usuario (user o superadmin). Enviar el rol que ya tiene responde 200 sin cambios. El rol se lee del token, así que el cambio aplica desde el siguiente login del usuario.',
   })
   @ApiOkResponse({
     type: UserResponseDto,
@@ -93,7 +93,7 @@ export class UsersController {
   })
   @ApiBadRequestResponse({
     description:
-      'El id no es un UUID, el rol no es válido o el ADMIN intenta cambiar su propio rol',
+      'El id no es un UUID, el rol no es válido o el superadmin intenta cambiar su propio rol',
   })
   @ApiUnauthorizedResponse({ description: UNAUTHORIZED })
   @ApiForbiddenResponse({ description: ADMIN_ONLY })

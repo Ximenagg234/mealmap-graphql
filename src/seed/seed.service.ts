@@ -133,7 +133,7 @@ export class SeedService {
           manager.create(User, {
             email: adminEmail,
             password: await bcrypt.hash(adminPassword, BCRYPT_ROUNDS),
-            role: Role.ADMIN,
+            role: Role.SUPERADMIN,
           }),
         );
         summary.admin.created++;

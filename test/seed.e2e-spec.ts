@@ -55,7 +55,7 @@ describe('Seed (e2e)', () => {
       select: { id: true, role: true, password: true },
     });
 
-    expect(admin?.role).toBe(Role.ADMIN);
+    expect(admin?.role).toBe(Role.SUPERADMIN);
     expect(admin?.password).toMatch(/^\$2[aby]\$/);
     await http()
       .post('/auth/login')

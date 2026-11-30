@@ -31,7 +31,7 @@ const NO_PLAN_THIS_WEEK =
 @Roles(Role.USER)
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'Falta el token, es inválido, expiró o la sesión fue cerrada' })
-@ApiForbiddenResponse({ description: 'Solo los usuarios con rol USER pueden usar el plan semanal' })
+@ApiForbiddenResponse({ description: 'Solo los usuarios con rol user pueden usar el plan semanal' })
 export class MealPlanController {
   constructor(private readonly mealPlanService: MealPlanService) {}
 
