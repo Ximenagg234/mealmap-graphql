@@ -1,7 +1,6 @@
-import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Unit } from '../../recipes/enums/unit.enum.js';
-
-registerEnumType(Unit, { name: 'Unit' });
+import '../../recipes/types/unit.type.js';
 
 @ObjectType('ShoppingItem')
 export class ShoppingItemType {

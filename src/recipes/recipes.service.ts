@@ -15,6 +15,7 @@ import {
   Repository,
 } from 'typeorm';
 import { Category } from '../categories/entities/category.entity.js';
+import { PaginationInput } from '../common/dto/pagination.input.js';
 import { escapeLike } from '../common/database/escape-like.js';
 import {
   conflictOnUniqueViolation,
@@ -59,7 +60,10 @@ export class RecipesService {
     private readonly mealPlanEntries: Repository<MealPlanEntry>,
   ) {}
 
-  async findAll(query: ListRecipesQueryDto): Promise<RecipeSummaryResponse[]> {
+  async findAll(
+    query: ListRecipesQueryDto,
+    page?: PaginationInput,
+  ): Promise<RecipeSummaryResponse[]> {
     const where: FindOptionsWhere<Recipe> = {};
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.search) where.name = ILike(`%${escapeLike(query.search)}%`);
@@ -77,6 +81,8 @@ export class RecipesService {
       where,
       relations: { category: true },
       order: { name: 'ASC' },
+      take: page?.limit,
+      skip: page?.skip,
     });
     return recipes.map((recipe) => this.toSummary(recipe));
   }

@@ -7,6 +7,8 @@ import { RecipeIngredient } from './entities/recipe-ingredient.entity.js';
 import { Recipe } from './entities/recipe.entity.js';
 import { RecipesController } from './recipes.controller.js';
 import { RecipesService } from './recipes.service.js';
+import { RecipesResolver } from './recipes.resolver.js';
+import { RecipeLoaders } from './recipe-loaders.js';
 
 @Module({
   // Solo se registran las entidades (no los módulos) para no crear dependencias circulares
@@ -20,7 +22,7 @@ import { RecipesService } from './recipes.service.js';
     ]),
   ],
   controllers: [RecipesController],
-  providers: [RecipesService],
+  providers: [RecipesService, RecipesResolver, RecipeLoaders],
   exports: [TypeOrmModule, RecipesService],
 })
 export class RecipesModule {}
