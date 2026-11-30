@@ -2,9 +2,9 @@
 
 Inventario de los 31 endpoints REST de MealMap y la operación GraphQL que reemplaza a cada uno.
 
-**Roles:** `superadmin` (el actual `ADMIN`) y `user` (el actual `USER`). En la columna *Rol requerido*, "Autenticado" significa cualquiera de los dos.
+**Roles:** `superadmin` (antes `ADMIN`) y `user` (antes `USER`). En la columna *Rol requerido*, "Autenticado" significa cualquiera de los dos. La columna describe el acceso en GraphQL.
 
-**Estrategia de migración:** GraphQL se agrega junto a la API REST. Cada módulo retira sus rutas REST cuando sus operaciones GraphQL ya están probadas, así la aplicación sigue funcionando y el pipeline se mantiene en verde durante la transición.
+**Estado:** la migración está completa y la API REST se retiró. Solo se conserva `GET /health` para la plataforma de despliegue.
 
 ## Autenticación, usuarios y seed
 
@@ -15,7 +15,7 @@ Inventario de los 31 endpoints REST de MealMap y la operación GraphQL que reemp
 | `/auth/2fa/enable` | POST | Autenticado | `enableTwoFactor` | Mutation |
 | `/auth/2fa/verify` | POST | Autenticado | `verifyTwoFactor` | Mutation |
 | `/auth/logout` | POST | Autenticado | `logout` | Mutation |
-| `/users` | GET | Autenticado (hoy solo `ADMIN`) | `users` | Query |
+| `/users` | GET | Autenticado | `users` | Query |
 | `/users/me/macros` | PATCH | Autenticado | `updateMyMacros` | Mutation |
 | `/users/:id/role` | PATCH | `superadmin` | `updateUserRole` | Mutation |
 | `/seed` | POST | Llave `x-seed-key` | `runSeed` | Mutation |
@@ -58,9 +58,9 @@ Operaciones nuevas que exige el enunciado y que no existen en REST:
 
 | Endpoint REST | Método | Rol requerido | Operación GraphQL | Tipo |
 |---|---|---|---|---|
-| `/meal-plan/generate` | POST | `user` | `generateMealPlan` | Mutation |
-| `/meal-plan` | GET | `user` | `currentMealPlan` | Query |
-| `/meal-plan/shopping-list` | GET | `user` | `shoppingList` | Query |
+| `/meal-plan/generate` | POST | Autenticado (propio) | `generateMealPlan` | Mutation |
+| `/meal-plan` | GET | Autenticado (propio) | `currentMealPlan` | Query |
+| `/meal-plan/shopping-list` | GET | Autenticado (propio) | `shoppingList` | Query |
 
 El plan semanal es el módulo 1 del enunciado: cada usuario gestiona sus propios planes y el `superadmin` los de cualquiera. Para completar el CRUD faltan estas operaciones:
 
@@ -71,8 +71,8 @@ El plan semanal es el módulo 1 del enunciado: cada usuario gestiona sus propios
 | `updateMealPlanEntry` | Mutation | Dueño o `superadmin` |
 | `removeMealPlan` | Mutation | Dueño o `superadmin` |
 
-## Puntos abiertos
+## Decisiones
 
-- El enunciado menciona comentarios y reacciones. MealMap no tiene esas entidades: el módulo 2 son las recetas, que se vinculan a los planes. Se debe confirmar con el docente.
-- Los nombres de los roles cambian de `ADMIN`/`USER` a `superadmin`/`user`, lo que requiere una migración.
+- El enunciado menciona comentarios y reacciones. MealMap no tiene esas entidades: el módulo 2 son las recetas, que se vinculan a los planes.
+- Los roles se renombraron con una migración que conserva las cuentas existentes.
 - El stack se mantiene en NestJS 12 y npm, distinto del repositorio base (NestJS 11 y pnpm).
