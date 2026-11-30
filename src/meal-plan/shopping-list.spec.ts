@@ -75,7 +75,12 @@ describe('buildShoppingList', () => {
       line('Leche', 50, Unit.MILLILITERS),
     ]);
 
-    expect(list.map((i) => i.name)).toEqual(['Aguacate', 'Leche', 'Ñame', 'Zanahoria']);
+    expect(list.map((i) => i.name)).toEqual([
+      'Aguacate',
+      'Leche',
+      'Ñame',
+      'Zanahoria',
+    ]);
   });
 
   describe('label', () => {
@@ -101,7 +106,9 @@ describe('buildShoppingList', () => {
     });
 
     it('mililitros y litros', () => {
-      const [small] = buildShoppingList([line('Aceite de oliva', 30, Unit.MILLILITERS)]);
+      const [small] = buildShoppingList([
+        line('Aceite de oliva', 30, Unit.MILLILITERS),
+      ]);
       const [big] = buildShoppingList([line('Leche', 1500, Unit.MILLILITERS)]);
 
       expect(small.label).toBe('30 ml de aceite de oliva');

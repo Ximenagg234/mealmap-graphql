@@ -11,8 +11,8 @@ import { Repository } from 'typeorm';
 import { hashPassword } from '../common/security/password.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
-import { LoginDto } from './dto/login.dto.js';
-import { RegisterDto } from './dto/register.dto.js';
+import { LoginInput } from './dto/login.input.js';
+import { SignupInput } from './dto/signup.input.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
 import { AuthenticatedUser } from './interfaces/jwt-payload.interface.js';
 import { TwoFactorService } from './two-factor.service.js';
@@ -27,7 +27,9 @@ export class AuthService {
     private readonly revokedTokensRepository: Repository<RevokedToken>,
   ) {}
 
-  async register(dto: RegisterDto): Promise<Pick<User, 'id' | 'email' | 'role'>> {
+  async register(
+    dto: SignupInput,
+  ): Promise<Pick<User, 'id' | 'email' | 'role'>> {
     const existing = await this.usersService.findByEmail(dto.email);
     if (existing) {
       throw new ConflictException('El email ya está registrado');
@@ -39,7 +41,7 @@ export class AuthService {
     return { id: user.id, email: user.email, role: user.role };
   }
 
-  async login(dto: LoginDto): Promise<{ accessToken: string }> {
+  async login(dto: LoginInput): Promise<{ accessToken: string }> {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
     // Mismo mensaje si el email no existe o la contraseña es incorrecta
     const valid = user && (await bcrypt.compare(dto.password, user.password));
@@ -53,7 +55,10 @@ export class AuthService {
       }
       const codeOk =
         !!user.twoFASecret &&
-        (await this.twoFactorService.isCodeValid(user.twoFASecret, dto.totpCode));
+        (await this.twoFactorService.isCodeValid(
+          user.twoFASecret,
+          dto.totpCode,
+        ));
       if (!codeOk) {
         throw new UnauthorizedException('Código 2FA inválido');
       }

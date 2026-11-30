@@ -1,17 +1,9 @@
 import { ArgsType, Field, Int } from '@nestjs/graphql';
-import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 @ArgsType()
-export class SuggestionsQueryDto {
-  @ApiPropertyOptional({
-    default: 0,
-    minimum: 0,
-    maximum: 5,
-    description:
-      'Cuántos ingredientes pueden faltar. Con 0 solo salen las recetas que se pueden preparar completas',
-  })
+export class SuggestionsArgs {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

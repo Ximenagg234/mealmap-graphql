@@ -5,7 +5,6 @@ import { Ingredient } from '../ingredients/entities/ingredient.entity.js';
 import { MealPlanEntry } from '../meal-plan/entities/meal-plan-entry.entity.js';
 import { RecipeIngredient } from './entities/recipe-ingredient.entity.js';
 import { Recipe } from './entities/recipe.entity.js';
-import { RecipesController } from './recipes.controller.js';
 import { RecipesService } from './recipes.service.js';
 import { RecipesResolver } from './recipes.resolver.js';
 import { RecipeLoaders } from './recipe-loaders.js';
@@ -21,7 +20,6 @@ import { RecipeLoaders } from './recipe-loaders.js';
       MealPlanEntry,
     ]),
   ],
-  controllers: [RecipesController],
   providers: [RecipesService, RecipesResolver, RecipeLoaders],
   exports: [TypeOrmModule, RecipesService],
 })

@@ -16,8 +16,8 @@ import {
   computeMacrosPerServing,
   MissingGramsPerUnitError,
 } from '../recipes/recipe-macros.js';
-import { CreateIngredientDto } from './dto/create-ingredient.dto.js';
-import { UpdateIngredientDto } from './dto/update-ingredient.dto.js';
+import { CreateIngredientInput } from './dto/create-ingredient.input.js';
+import { UpdateIngredientInput } from './dto/update-ingredient.input.js';
 import { Ingredient } from './entities/ingredient.entity.js';
 
 // Campos que, si cambian, alteran los macros de las recetas que usan el ingrediente
@@ -55,7 +55,7 @@ export class IngredientsService {
     return ingredient;
   }
 
-  async create(dto: CreateIngredientDto): Promise<Ingredient> {
+  async create(dto: CreateIngredientInput): Promise<Ingredient> {
     await ensureNameIsFree(this.ingredients, dto.name, NAME_TAKEN);
     return conflictOnUniqueViolation(
       () =>
@@ -71,7 +71,10 @@ export class IngredientsService {
 
   // Todo ocurre en una transacción: las lecturas, el guardado y, si cambia algún valor
   // nutricional, el recálculo de los macros de las recetas que usan el ingrediente
-  async update(id: string, dto: UpdateIngredientDto): Promise<Ingredient> {
+  async update(
+    id: string,
+    dto: Omit<UpdateIngredientInput, 'id'>,
+  ): Promise<Ingredient> {
     return conflictOnUniqueViolation(
       () =>
         this.ingredients.manager.transaction(async (manager) => {

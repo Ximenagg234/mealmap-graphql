@@ -35,7 +35,9 @@ describe('RolesGuard', () => {
   it('permite al usuario cuyo rol está en la lista', () => {
     reflector.getAllAndOverride.mockReturnValue([Role.SUPERADMIN]);
 
-    expect(guard.canActivate(contextWith({ role: Role.SUPERADMIN }))).toBe(true);
+    expect(guard.canActivate(contextWith({ role: Role.SUPERADMIN }))).toBe(
+      true,
+    );
   });
 
   it('permite si el rol coincide con cualquiera de varios', () => {

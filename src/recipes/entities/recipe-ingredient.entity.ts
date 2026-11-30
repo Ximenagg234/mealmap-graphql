@@ -34,7 +34,12 @@ export class RecipeIngredient {
   ingredient: Ingredient;
 
   // Cantidad para la receta completa
-  @Column({ type: 'numeric', precision: 8, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 8,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   quantity: number;
 
   @Column({ type: 'enum', enum: Unit })

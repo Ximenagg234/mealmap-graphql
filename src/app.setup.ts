@@ -4,6 +4,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 export function configureApp(app: INestApplication): void {
   // Valida los DTOs y descarta campos que no estén declarados en ellos
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
 }

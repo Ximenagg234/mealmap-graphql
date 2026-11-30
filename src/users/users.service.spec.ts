@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { UpdateMacrosDto } from './dto/update-macros.dto.js';
+import { UpdateMacrosInput } from './dto/update-macros.input.js';
 import { User } from './entities/user.entity.js';
 import { Role } from './enums/role.enum.js';
 import { UsersService } from './users.service.js';
@@ -24,8 +24,8 @@ describe('UsersService.updateMacros', () => {
   };
 
   // Como llega del ValidationPipe: las propiedades no enviadas existen con valor undefined
-  const buildDto = (values: Partial<UpdateMacrosDto>): UpdateMacrosDto =>
-    Object.assign(new UpdateMacrosDto(), {
+  const buildDto = (values: Partial<UpdateMacrosInput>): UpdateMacrosInput =>
+    Object.assign(new UpdateMacrosInput(), {
       dailyCalories: undefined,
       dailyProtein: undefined,
       dailyCarbs: undefined,
@@ -135,16 +135,18 @@ describe('UsersService: administración de roles', () => {
     service = moduleRef.get(UsersService);
   });
 
-  describe('findAll', () => {
+  describe('findPage', () => {
     it('lista los usuarios por fecha de creación con solo los datos públicos', async () => {
       usersRepository.find.mockResolvedValue([
         { ...storedUser, password: 'hash', twoFASecret: 'secreto' },
       ]);
 
-      const result = await service.findAll();
+      const result = await service.findPage({});
 
       expect(usersRepository.find).toHaveBeenCalledWith({
         order: { createdAt: 'ASC', email: 'ASC' },
+        take: 10,
+        skip: 0,
       });
       expect(result).toEqual([
         {
@@ -162,7 +164,11 @@ describe('UsersService: administración de roles', () => {
     it('cambia el rol y devuelve el usuario con el rol nuevo', async () => {
       usersRepository.findOneBy.mockResolvedValue({ ...storedUser });
 
-      const result = await service.changeRole('admin-1', 'user-1', Role.SUPERADMIN);
+      const result = await service.changeRole(
+        'admin-1',
+        'user-1',
+        Role.SUPERADMIN,
+      );
 
       expect(usersRepository.update).toHaveBeenCalledWith('user-1', {
         role: Role.SUPERADMIN,

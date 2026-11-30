@@ -66,7 +66,9 @@ describe('TwoFactorService', () => {
         result.secret,
       );
       expect(usersService.activateTwoFA).not.toHaveBeenCalled();
-      expect(result.otpauthUrl).toMatch(/^otpauth:\/\/totp\/MealMap:ana%40example\.com/);
+      expect(result.otpauthUrl).toMatch(
+        /^otpauth:\/\/totp\/MealMap:ana%40example\.com/,
+      );
       expect(result.otpauthUrl).toContain(`secret=${result.secret}`);
       expect(result.qrCode).toMatch(/^data:image\/png;base64,/);
     });

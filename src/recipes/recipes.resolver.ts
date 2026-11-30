@@ -13,8 +13,8 @@ import { Auth } from '../auth/decorators/auth.decorator.js';
 import { CategoryType } from '../categories/types/category.type.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
 import { Role } from '../users/enums/role.enum.js';
-import { CreateRecipeDto } from './dto/create-recipe.dto.js';
-import { ListRecipesQueryDto } from './dto/list-recipes-query.dto.js';
+import { CreateRecipeInput } from './dto/create-recipe.input.js';
+import { RecipeFilterInput } from './dto/recipe-filter.input.js';
 import { UpdateRecipeInput } from './dto/update-recipe.input.js';
 import { RecipeLoaders } from './recipe-loaders.js';
 import { RecipesService } from './recipes.service.js';
@@ -33,7 +33,7 @@ export class RecipesResolver {
   @Query(() => [RecipeType], { name: 'recipes' })
   @Auth()
   recipes(
-    @Args('filterInput', { nullable: true }) filter?: ListRecipesQueryDto,
+    @Args('filterInput', { nullable: true }) filter?: RecipeFilterInput,
     @Args('paginationInput', { nullable: true }) pagination?: PaginationInput,
   ): Promise<RecipeType[]> {
     return this.recipesService.findAll(
@@ -53,7 +53,7 @@ export class RecipesResolver {
   @Mutation(() => RecipeType, { name: 'createRecipe' })
   @Auth(Role.SUPERADMIN)
   createRecipe(
-    @Args('createRecipeInput') input: CreateRecipeDto,
+    @Args('createRecipeInput') input: CreateRecipeInput,
   ): Promise<RecipeType> {
     return this.recipesService.create(input);
   }

@@ -7,10 +7,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const MEAL_ORDER = Object.values(MealType);
 
 // Agrupa las comidas en los 7 días de la semana y suma los macros de cada uno
-export function buildDays<R extends MacroGoals>(
-  entries: MealPlanEntry[],
-  toRecipe: (entry: MealPlanEntry) => R,
-) {
+export function buildDays(entries: MealPlanEntry[]) {
   return Array.from({ length: 7 }, (_, index) => {
     const dayOfWeek = index + 1;
     const meals = entries
@@ -22,7 +19,7 @@ export function buildDays<R extends MacroGoals>(
       .map((entry) => ({
         id: entry.id,
         mealType: entry.mealType,
-        recipe: toRecipe(entry),
+        recipe: entry.recipe,
       }));
 
     const sum = (macro: keyof MacroGoals) =>

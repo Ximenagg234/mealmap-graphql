@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
 import { requestOf } from '../common/context/request-of.js';
 
-// Protege POST /seed: exige el header x-seed-key igual a SEED_KEY.
+// Protege la mutación runSeed: exige el header x-seed-key igual a SEED_KEY.
 // Si SEED_KEY no está configurada, el seed queda deshabilitado.
 @Injectable()
 export class SeedKeyGuard implements CanActivate {
@@ -17,7 +17,9 @@ export class SeedKeyGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const expected = this.config.get<string>('SEED_KEY');
     if (!expected) {
-      throw new ForbiddenException('El seed está deshabilitado (falta SEED_KEY)');
+      throw new ForbiddenException(
+        'El seed está deshabilitado (falta SEED_KEY)',
+      );
     }
 
     const { headers } = requestOf(context);

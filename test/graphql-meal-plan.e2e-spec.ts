@@ -1,5 +1,4 @@
 import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { graphql, GraphqlResult } from './support/graphql.js';
 import { createTestApp } from './support/test-app.js';
 
@@ -68,10 +67,15 @@ describe('GraphQL: planes semanales', () => {
 
   beforeAll(async () => {
     ({ app } = await createTestApp());
-    await request(app.getHttpServer())
-      .post('/seed')
-      .set('x-seed-key', process.env.SEED_KEY as string)
-      .expect(201);
+    await graphql(
+      app,
+      'mutation { runSeed { admin { created } } }',
+      {},
+      undefined,
+      {
+        'x-seed-key': process.env.SEED_KEY as string,
+      },
+    );
     admin = await tokenOf(
       process.env.ADMIN_EMAIL as string,
       process.env.ADMIN_PASSWORD,

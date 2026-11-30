@@ -3,7 +3,6 @@ import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
-import { AdminProbeController } from './admin-probe.controller.js';
 
 export interface TestApp {
   app: INestApplication;
@@ -14,7 +13,6 @@ export interface TestApp {
 export async function createTestApp(): Promise<TestApp> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-    controllers: [AdminProbeController],
   }).compile();
 
   const app = moduleRef.createNestApplication();

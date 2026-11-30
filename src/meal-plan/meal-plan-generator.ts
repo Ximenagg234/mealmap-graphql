@@ -141,7 +141,8 @@ function pickBest(
     let score = (timesUsed.get(recipe.id) ?? 0) * REPEAT_PENALTY;
     for (const macro of MACROS) {
       // Error relativo a la meta diaria, para que calorías y gramos pesen parecido
-      score += Math.abs(recipe[macro] - target[macro]) / Math.max(goals[macro], 1);
+      score +=
+        Math.abs(recipe[macro] - target[macro]) / Math.max(goals[macro], 1);
     }
     if (score < bestScore) {
       best = recipe;

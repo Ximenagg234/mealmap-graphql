@@ -1,5 +1,4 @@
 import { Field, Float, ID, InputType, Int } from '@nestjs/graphql';
-import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsInt,
@@ -13,17 +12,12 @@ import {
 
 // Filtros opcionales del listado de recetas; se combinan entre sí
 @InputType('RecipeFilterInput')
-export class ListRecipesQueryDto {
-  @ApiPropertyOptional({ description: 'Solo recetas de esta categoría' })
+export class RecipeFilterInput {
   @IsOptional()
   @IsUUID()
   @Field(() => ID, { nullable: true })
   categoryId?: string;
 
-  @ApiPropertyOptional({
-    example: 'pollo',
-    description: 'El nombre contiene este texto (sin distinguir mayúsculas)',
-  })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
@@ -33,10 +27,6 @@ export class ListRecipesQueryDto {
   @Field(() => String, { nullable: true })
   search?: string;
 
-  @ApiPropertyOptional({
-    example: 20,
-    description: 'Tiempo de preparación máximo (minutos)',
-  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -44,10 +34,6 @@ export class ListRecipesQueryDto {
   @Field(() => Int, { nullable: true })
   maxPrepTime?: number;
 
-  @ApiPropertyOptional({
-    example: 500,
-    description: 'Calorías por porción máximas',
-  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -55,10 +41,6 @@ export class ListRecipesQueryDto {
   @Field(() => Float, { nullable: true })
   maxCalories?: number;
 
-  @ApiPropertyOptional({
-    example: 30,
-    description: 'Proteína por porción mínima (g)',
-  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

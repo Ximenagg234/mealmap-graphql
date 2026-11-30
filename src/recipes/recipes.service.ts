@@ -25,14 +25,14 @@ import {
 import { ensureNameIsFree } from '../common/database/unique-name.js';
 import { Ingredient } from '../ingredients/entities/ingredient.entity.js';
 import { MealPlanEntry } from '../meal-plan/entities/meal-plan-entry.entity.js';
-import { CreateRecipeDto } from './dto/create-recipe.dto.js';
-import { ListRecipesQueryDto } from './dto/list-recipes-query.dto.js';
-import { RecipeIngredientLineDto } from './dto/recipe-ingredient-line.dto.js';
+import { CreateRecipeInput } from './dto/create-recipe.input.js';
+import { RecipeFilterInput } from './dto/recipe-filter.input.js';
+import { RecipeIngredientInput } from './dto/recipe-ingredient.input.js';
 import {
   RecipeDetailResponse,
   RecipeSummaryResponse,
-} from './dto/recipe-response.dto.js';
-import { UpdateRecipeDto } from './dto/update-recipe.dto.js';
+} from './interfaces/recipe-response.interface.js';
+import { UpdateRecipeInput } from './dto/update-recipe.input.js';
 import { RecipeIngredient } from './entities/recipe-ingredient.entity.js';
 import { Recipe } from './entities/recipe.entity.js';
 import {
@@ -61,7 +61,7 @@ export class RecipesService {
   ) {}
 
   async findAll(
-    query: ListRecipesQueryDto,
+    query: RecipeFilterInput,
     page?: PaginationInput,
   ): Promise<RecipeSummaryResponse[]> {
     const where: FindOptionsWhere<Recipe> = {};
@@ -112,7 +112,7 @@ export class RecipesService {
   }
 
   // Crea la receta y sus líneas en una sola transacción; los macros se calculan aquí
-  async create(dto: CreateRecipeDto): Promise<RecipeDetailResponse> {
+  async create(dto: CreateRecipeInput): Promise<RecipeDetailResponse> {
     await ensureNameIsFree(this.recipes, dto.name, NAME_TAKEN);
     await this.ensureCategoryExists(dto.categoryId);
     const macros = this.computeMacros(
@@ -148,7 +148,7 @@ export class RecipesService {
   // cuando cambian los ingredientes o las porciones.
   async update(
     id: string,
-    dto: UpdateRecipeDto,
+    dto: Omit<UpdateRecipeInput, 'id'>,
   ): Promise<RecipeDetailResponse> {
     const recipe = await this.recipes.findOneBy({ id });
     if (!recipe) throw new NotFoundException('Receta no encontrada');
@@ -238,7 +238,7 @@ export class RecipesService {
   private buildLines(
     manager: EntityManager,
     recipeId: string,
-    lines: RecipeIngredientLineDto[],
+    lines: RecipeIngredientInput[],
   ) {
     return lines.map((line) =>
       manager.create(RecipeIngredient, {
@@ -252,7 +252,7 @@ export class RecipesService {
 
   // Arma las líneas para el cálculo de macros con su ingrediente; si falta alguno, dice cuáles
   private async toMacroLines(
-    lines: RecipeIngredientLineDto[],
+    lines: RecipeIngredientInput[],
   ): Promise<MacroLine[]> {
     const found = await this.ingredients.findBy({
       id: In(lines.map((line) => line.ingredientId)),
@@ -282,7 +282,7 @@ export class RecipesService {
     } catch (error) {
       if (error instanceof MissingGramsPerUnitError) {
         throw new BadRequestException(
-          `El ingrediente "${error.ingredientName}" no tiene gramsPerUnit: usa g o ml, o configúralo con PATCH /ingredients/:id`,
+          `El ingrediente "${error.ingredientName}" no tiene gramsPerUnit: usa g o ml, o configúralo con la mutación updateIngredient`,
         );
       }
       throw error;

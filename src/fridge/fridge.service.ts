@@ -4,7 +4,7 @@ import { Raw, Repository } from 'typeorm';
 import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
 import { Ingredient } from '../ingredients/entities/ingredient.entity.js';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
-import { FridgeItemResponse } from './dto/fridge-response.dto.js';
+import { FridgeItemType } from './types/fridge.type.js';
 import { UserIngredient } from './entities/user-ingredient.entity.js';
 import {
   FridgeSuggestion,
@@ -25,7 +25,7 @@ export class FridgeService {
     private readonly recipeIngredients: Repository<RecipeIngredient>,
   ) {}
 
-  async list(userId: string): Promise<FridgeItemResponse[]> {
+  async list(userId: string): Promise<FridgeItemType[]> {
     const items = await this.fridge.find({
       where: { userId },
       relations: { ingredient: true },
@@ -38,7 +38,7 @@ export class FridgeService {
   }
 
   // Si ya está en la nevera, la restricción única (userId, ingredientId) rechaza el insert
-  async add(userId: string, ingredientId: string): Promise<FridgeItemResponse> {
+  async add(userId: string, ingredientId: string): Promise<FridgeItemType> {
     const ingredient = await this.ingredients.findOneBy({ id: ingredientId });
     if (!ingredient) {
       throw new NotFoundException('No existe un ingrediente con ese id');

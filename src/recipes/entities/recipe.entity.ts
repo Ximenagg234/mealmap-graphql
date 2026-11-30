@@ -28,16 +28,36 @@ export class Recipe {
   prepTimeMinutes: number;
 
   // Macros por porción
-  @Column({ type: 'numeric', precision: 7, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 7,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   calories: number;
 
-  @Column({ type: 'numeric', precision: 7, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 7,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   protein: number;
 
-  @Column({ type: 'numeric', precision: 7, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 7,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   carbs: number;
 
-  @Column({ type: 'numeric', precision: 7, scale: 2, transformer: decimalTransformer })
+  @Column({
+    type: 'numeric',
+    precision: 7,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
   fat: number;
 
   // Número de porciones que rinde la receta completa

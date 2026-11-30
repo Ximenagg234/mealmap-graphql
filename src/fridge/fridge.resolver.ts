@@ -4,8 +4,8 @@ import { Auth } from '../auth/decorators/auth.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
 import { Role } from '../users/enums/role.enum.js';
-import { AddFridgeIngredientDto } from './dto/add-fridge-ingredient.dto.js';
-import { SuggestionsQueryDto } from './dto/suggestions-query.dto.js';
+import { AddFridgeIngredientInput } from './dto/add-fridge-ingredient.input.js';
+import { SuggestionsArgs } from './dto/suggestions.args.js';
 import { FridgeService } from './fridge.service.js';
 import { FridgeItemType, FridgeSuggestionType } from './types/fridge.type.js';
 
@@ -23,7 +23,7 @@ export class FridgeResolver {
   @Query(() => [FridgeSuggestionType], { name: 'fridgeSuggestions' })
   fridgeSuggestions(
     @CurrentUser() user: AuthenticatedUser,
-    @Args() { maxMissing }: SuggestionsQueryDto,
+    @Args() { maxMissing }: SuggestionsArgs,
   ): Promise<FridgeSuggestionType[]> {
     return this.fridgeService.suggestions(user.id, maxMissing);
   }
@@ -31,7 +31,7 @@ export class FridgeResolver {
   @Mutation(() => FridgeItemType, { name: 'addFridgeIngredient' })
   addFridgeIngredient(
     @CurrentUser() user: AuthenticatedUser,
-    @Args('addFridgeIngredientInput') input: AddFridgeIngredientDto,
+    @Args('addFridgeIngredientInput') input: AddFridgeIngredientInput,
   ): Promise<FridgeItemType> {
     return this.fridgeService.add(user.id, input.ingredientId);
   }

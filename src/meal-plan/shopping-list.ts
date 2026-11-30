@@ -35,7 +35,13 @@ export function buildShoppingList(lines: ShoppingLine[]): ShoppingItem[] {
   return [...totals.values()]
     .map(({ ingredientId, name, unit, total }) => {
       const quantity = roundUp(total);
-      return { ingredientId, name, quantity, unit, label: toLabel(quantity, unit, name) };
+      return {
+        ingredientId,
+        name,
+        quantity,
+        unit,
+        label: toLabel(quantity, unit, name),
+      };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }

@@ -16,10 +16,7 @@ import { toUserResponse } from '../users/users.service.js';
 import { UpdateMealPlanEntryInput } from './dto/update-meal-plan-entry.input.js';
 import type { MealPlanView } from './types/meal-plan.type.js';
 import { UsersService } from '../users/users.service.js';
-import {
-  ShoppingListResponse,
-  WeeklyPlanResponse,
-} from './dto/meal-plan-response.dto.js';
+import { ShoppingListResponse } from './interfaces/meal-plan-response.interface.js';
 import { MealPlanEntry } from './entities/meal-plan-entry.entity.js';
 import { MealPlan } from './entities/meal-plan.entity.js';
 import { buildDays } from './plan-days.js';
@@ -37,7 +34,7 @@ const toView = (plan: MealPlan): MealPlanView => ({
   weekStartDate: plan.weekStartDate,
   createdAt: plan.createdAt,
   owner: toUserResponse(plan.user),
-  days: buildDays(plan.entries, (entry) => entry.recipe),
+  days: buildDays(plan.entries),
 });
 
 @Injectable()
@@ -55,7 +52,7 @@ export class MealPlanService {
   ) {}
 
   // Genera el plan de la semana actual. Si ya había uno, lo reemplaza.
-  async generate(userId: string): Promise<WeeklyPlanResponse> {
+  private async generate(userId: string): Promise<string> {
     const goals = await this.getGoals(userId);
 
     const recipes = await this.recipes.find({ relations: { category: true } });
@@ -79,7 +76,7 @@ export class MealPlanService {
     );
 
     const weekStartDate = currentWeekStart();
-    await this.plans.manager.transaction(async (manager) => {
+    return this.plans.manager.transaction(async (manager) => {
       // Al borrar el plan viejo se borran sus entradas (ON DELETE CASCADE)
       await manager.delete(MealPlan, { userId, weekStartDate });
       const plan = await manager.save(
@@ -90,9 +87,8 @@ export class MealPlanService {
           manager.create(MealPlanEntry, { mealPlanId: plan.id, ...meal }),
         ),
       );
+      return plan.id;
     });
-
-    return this.getCurrentPlan(userId);
   }
 
   // Lista de compras de la semana: lo que aporta cada comida del plan (1 porción de cada receta),
@@ -138,32 +134,6 @@ export class MealPlanService {
     };
   }
 
-  // Plan de la semana actual, agrupado por día y con los totales de macros de cada día
-  async getCurrentPlan(userId: string): Promise<WeeklyPlanResponse> {
-    const plan = await this.findCurrentPlan(userId);
-
-    const entries = await this.entries.find({
-      where: { mealPlanId: plan.id },
-      relations: { recipe: true },
-    });
-
-    // La vista REST no incluye el id de cada comida ni todos los campos de la receta
-    const days = buildDays(entries, ({ recipe }) => ({
-      id: recipe.id,
-      name: recipe.name,
-      prepTimeMinutes: recipe.prepTimeMinutes,
-      calories: recipe.calories,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-    })).map((day) => ({
-      ...day,
-      meals: day.meals.map(({ mealType, recipe }) => ({ mealType, recipe })),
-    }));
-
-    return { id: plan.id, weekStartDate: plan.weekStartDate, days };
-  }
-
   // Un usuario regular solo ve sus planes; el superadmin ve todos o filtra por usuario
   async findPage(
     actor: AuthenticatedUser,
@@ -192,9 +162,12 @@ export class MealPlanService {
     return toView(await this.findWithRelations(id));
   }
 
-  async generateFor(actor: AuthenticatedUser, userId = actor.id): Promise<MealPlanView> {
+  async generateFor(
+    actor: AuthenticatedUser,
+    userId = actor.id,
+  ): Promise<MealPlanView> {
     assertOwnerOrSuperadmin(actor, userId);
-    const { id } = await this.generate(userId);
+    const id = await this.generate(userId);
     this.logger.log(`Plan generado: ${id}`);
     return toView(await this.findWithRelations(id));
   }
@@ -224,7 +197,10 @@ export class MealPlanService {
     this.logger.log(`Plan eliminado: ${id}`);
   }
 
-  private async findOwned(actor: AuthenticatedUser, id: string): Promise<MealPlan> {
+  private async findOwned(
+    actor: AuthenticatedUser,
+    id: string,
+  ): Promise<MealPlan> {
     const plan = await this.findWithRelations(id);
     assertOwnerOrSuperadmin(actor, plan.userId);
     return plan;
@@ -232,7 +208,10 @@ export class MealPlanService {
 
   // Carga dueño, comidas y recetas juntos para no consultar una vez por cada fila
   private async findWithRelations(id: string): Promise<MealPlan> {
-    const plan = await this.plans.findOne({ where: { id }, relations: PLAN_RELATIONS });
+    const plan = await this.plans.findOne({
+      where: { id },
+      relations: PLAN_RELATIONS,
+    });
     if (!plan) throw new NotFoundException('Plan no encontrado');
     return plan;
   }
@@ -244,7 +223,7 @@ export class MealPlanService {
     });
     if (!plan) {
       throw new NotFoundException(
-        'No tienes un plan para esta semana. Genera uno con POST /meal-plan/generate',
+        'No tienes un plan para esta semana. Genera uno con la mutación generateMealPlan',
       );
     }
     return plan;
@@ -263,7 +242,7 @@ export class MealPlanService {
       dailyFat == null
     ) {
       throw new BadRequestException(
-        'Configura tus metas de calorías, proteína, carbohidratos y grasas con PATCH /users/me/macros antes de generar el plan',
+        'Configura tus metas de calorías, proteína, carbohidratos y grasas con la mutación updateMyMacros antes de generar el plan',
       );
     }
     return {

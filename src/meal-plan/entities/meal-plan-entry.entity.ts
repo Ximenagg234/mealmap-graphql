@@ -21,7 +21,10 @@ export class MealPlanEntry {
   mealPlanId: string;
 
   // Al borrar el plan se borran sus entradas
-  @ManyToOne(() => MealPlan, (plan) => plan.entries, { nullable: false, onDelete: 'CASCADE' })
+  @ManyToOne(() => MealPlan, (plan) => plan.entries, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'mealPlanId' })
   mealPlan: Relation<MealPlan>;
 

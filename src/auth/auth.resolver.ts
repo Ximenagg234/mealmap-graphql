@@ -4,9 +4,9 @@ import { UserType } from '../users/types/user.type.js';
 import { AuthService } from './auth.service.js';
 import { Auth } from './decorators/auth.decorator.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
-import { LoginDto } from './dto/login.dto.js';
-import { RegisterDto } from './dto/register.dto.js';
-import { Verify2faDto } from './dto/verify-2fa.dto.js';
+import { LoginInput } from './dto/login.input.js';
+import { SignupInput } from './dto/signup.input.js';
+import { VerifyTwoFactorInput } from './dto/verify-two-factor.input.js';
 import type { AuthenticatedUser } from './interfaces/jwt-payload.interface.js';
 import { TwoFactorService } from './two-factor.service.js';
 import { AuthResponse } from './types/auth-response.type.js';
@@ -21,14 +21,14 @@ export class AuthResolver {
   ) {}
 
   @Mutation(() => UserType, { name: 'signup' })
-  signup(@Args('signupInput') input: RegisterDto): Promise<UserType> {
+  signup(@Args('signupInput') input: SignupInput): Promise<UserType> {
     return this.authService
       .register(input)
       .then(({ id }) => this.usersService.findPublicById(id));
   }
 
   @Mutation(() => AuthResponse, { name: 'login' })
-  login(@Args('loginInput') input: LoginDto): Promise<AuthResponse> {
+  login(@Args('loginInput') input: LoginInput): Promise<AuthResponse> {
     return this.authService.login(input);
   }
 
@@ -50,7 +50,7 @@ export class AuthResolver {
   @Auth()
   async verifyTwoFactor(
     @CurrentUser() user: AuthenticatedUser,
-    @Args('verifyTwoFactorInput') input: Verify2faDto,
+    @Args('verifyTwoFactorInput') input: VerifyTwoFactorInput,
   ): Promise<boolean> {
     await this.twoFactorService.verifyAndActivate(user.id, input.code);
     return true;

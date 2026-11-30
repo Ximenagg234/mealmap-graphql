@@ -11,9 +11,9 @@ import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
 import { hashPassword } from '../common/security/password.js';
 import { CreateUserInput } from './dto/create-user.input.js';
 import { UpdateUserInput } from './dto/update-user.input.js';
-import { MacrosResponseDto } from './dto/macros-response.dto.js';
-import { UpdateMacrosDto } from './dto/update-macros.dto.js';
-import { UserResponseDto } from './dto/user-response.dto.js';
+import { MacrosType } from './types/macros.type.js';
+import { UpdateMacrosInput } from './dto/update-macros.input.js';
+import { UserType } from './types/user.type.js';
 import { User } from './entities/user.entity.js';
 import { Role } from './enums/role.enum.js';
 
@@ -54,10 +54,7 @@ export class UsersService {
   }
 
   // Actualiza solo las metas enviadas y devuelve las cuatro metas resultantes
-  async updateMacros(
-    id: string,
-    dto: UpdateMacrosDto,
-  ): Promise<MacrosResponseDto> {
+  async updateMacros(id: string, dto: UpdateMacrosInput): Promise<MacrosType> {
     // El DTO puede traer las propiedades como undefined; solo se actualizan las enviadas
     const changes = Object.fromEntries(
       Object.entries(dto).filter(([, value]) => value !== undefined),
@@ -74,18 +71,7 @@ export class UsersService {
     };
   }
 
-  async findAll(): Promise<UserResponseDto[]> {
-    const users = await this.usersRepository.find({
-      order: { createdAt: 'ASC', email: 'ASC' },
-    });
-    return users.map(toUserResponse);
-  }
-
-  async changeRole(
-    adminId: string,
-    id: string,
-    role: Role,
-  ): Promise<UserResponseDto> {
+  async changeRole(adminId: string, id: string, role: Role): Promise<UserType> {
     this.assertNotSelf(adminId, id, 'No puedes cambiar tu propio rol');
     const user = await this.usersRepository.findOneBy({ id });
     if (!user) throw new NotFoundException('Usuario no encontrado');
@@ -99,7 +85,7 @@ export class UsersService {
   async findPage({
     limit = 10,
     skip = 0,
-  }: PaginationInput): Promise<UserResponseDto[]> {
+  }: PaginationInput): Promise<UserType[]> {
     const users = await this.usersRepository.find({
       order: { createdAt: 'ASC', email: 'ASC' },
       take: limit,
@@ -108,7 +94,7 @@ export class UsersService {
     return users.map(toUserResponse);
   }
 
-  async createByAdmin(input: CreateUserInput): Promise<UserResponseDto> {
+  async createByAdmin(input: CreateUserInput): Promise<UserType> {
     const password = await hashPassword(input.password);
     const user = await conflictOnUniqueViolation(
       () =>
@@ -126,7 +112,7 @@ export class UsersService {
   async updateByAdmin(
     adminId: string,
     input: UpdateUserInput,
-  ): Promise<UserResponseDto> {
+  ): Promise<UserType> {
     const { id, email, password, role } = input;
     const current = await this.findPublicById(id);
     if (role && role !== current.role)
@@ -159,7 +145,7 @@ export class UsersService {
     if (adminId === id) throw new BadRequestException(message);
   }
 
-  async findPublicById(id: string): Promise<UserResponseDto> {
+  async findPublicById(id: string): Promise<UserType> {
     const user = await this.usersRepository.findOneBy({ id });
     if (!user) throw new NotFoundException('Usuario no encontrado');
     return toUserResponse(user);
@@ -181,7 +167,7 @@ export class UsersService {
 }
 
 // Arma la respuesta campo por campo para no exponer password, twoFASecret ni las metas
-export function toUserResponse(user: User): UserResponseDto {
+export function toUserResponse(user: User): UserType {
   return {
     id: user.id,
     email: user.email,

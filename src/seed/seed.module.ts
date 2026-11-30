@@ -1,11 +1,10 @@
 import { Module } from '@nestjs/common';
-import { SeedController } from './seed.controller.js';
 import { SeedKeyGuard } from './seed-key.guard.js';
 import { SeedService } from './seed.service.js';
 import { SeedResolver } from './seed.resolver.js';
+import { SuperadminBootstrap } from './superadmin.bootstrap.js';
 
 @Module({
-  controllers: [SeedController],
-  providers: [SeedService, SeedKeyGuard, SeedResolver],
+  providers: [SeedService, SeedKeyGuard, SeedResolver, SuperadminBootstrap],
 })
 export class SeedModule {}

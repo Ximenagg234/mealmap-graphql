@@ -4,7 +4,7 @@ import { Auth } from '../auth/decorators/auth.decorator.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
 import { Role } from '../users/enums/role.enum.js';
 import { CategoriesService } from './categories.service.js';
-import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { CreateCategoryInput } from './dto/create-category.input.js';
 import { UpdateCategoryInput } from './dto/update-category.input.js';
 import { CategoryType } from './types/category.type.js';
 
@@ -31,7 +31,7 @@ export class CategoriesResolver {
   @Mutation(() => CategoryType, { name: 'createCategory' })
   @Auth(Role.SUPERADMIN)
   createCategory(
-    @Args('createCategoryInput') input: CreateCategoryDto,
+    @Args('createCategoryInput') input: CreateCategoryInput,
   ): Promise<CategoryType> {
     return this.categoriesService.create(input);
   }

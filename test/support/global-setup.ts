@@ -13,7 +13,10 @@ export default async function setup(): Promise<void> {
   await client.connect();
   try {
     const name = process.env.DB_NAME as string;
-    const exists = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
+    const exists = await client.query(
+      'SELECT 1 FROM pg_database WHERE datname = $1',
+      [name],
+    );
     if (exists.rowCount === 0) {
       await client.query(`CREATE DATABASE "${name}"`);
     }

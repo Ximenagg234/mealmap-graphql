@@ -9,8 +9,8 @@ import { PaginationInput } from '../common/dto/pagination.input.js';
 import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
 import { ensureNameIsFree } from '../common/database/unique-name.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
-import { CreateCategoryDto } from './dto/create-category.dto.js';
-import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { CreateCategoryInput } from './dto/create-category.input.js';
+import { UpdateCategoryInput } from './dto/update-category.input.js';
 import { Category } from './entities/category.entity.js';
 
 const NAME_TAKEN = 'Ya existe una categoría con ese nombre';
@@ -24,7 +24,11 @@ export class CategoriesService {
   ) {}
 
   findAll(page?: PaginationInput): Promise<Category[]> {
-    return this.categories.find({ order: { name: 'ASC' }, take: page?.limit, skip: page?.skip });
+    return this.categories.find({
+      order: { name: 'ASC' },
+      take: page?.limit,
+      skip: page?.skip,
+    });
   }
 
   async findOne(id: string): Promise<Category> {
@@ -33,7 +37,7 @@ export class CategoriesService {
     return category;
   }
 
-  async create(dto: CreateCategoryDto): Promise<Category> {
+  async create(dto: CreateCategoryInput): Promise<Category> {
     await ensureNameIsFree(this.categories, dto.name, NAME_TAKEN);
     return conflictOnUniqueViolation(
       () => this.categories.save(this.categories.create({ name: dto.name })),
@@ -41,7 +45,10 @@ export class CategoriesService {
     );
   }
 
-  async update(id: string, dto: UpdateCategoryDto): Promise<Category> {
+  async update(
+    id: string,
+    dto: Omit<UpdateCategoryInput, 'id'>,
+  ): Promise<Category> {
     const category = await this.findOne(id);
     if (dto.name !== undefined) {
       await ensureNameIsFree(this.categories, dto.name, NAME_TAKEN, id);

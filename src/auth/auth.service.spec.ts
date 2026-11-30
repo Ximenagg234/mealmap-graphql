@@ -138,7 +138,9 @@ describe('AuthService', () => {
       it('exige el código si no se envía', async () => {
         await expect(
           service.login({ email: 'ana@example.com', password: 'password123' }),
-        ).rejects.toThrow(new UnauthorizedException('Se requiere el código 2FA'));
+        ).rejects.toThrow(
+          new UnauthorizedException('Se requiere el código 2FA'),
+        );
       });
 
       it('rechaza un código incorrecto', async () => {

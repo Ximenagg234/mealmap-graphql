@@ -1,5 +1,4 @@
 import { Field, ID, InputType, Int } from '@nestjs/graphql';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -16,18 +15,14 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { RecipeIngredientLineDto } from './recipe-ingredient-line.dto.js';
+import { RecipeIngredientInput } from './recipe-ingredient.input.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 // Los macros no se envían: el servidor los calcula a partir de los ingredientes
 @InputType('CreateRecipeInput')
-export class CreateRecipeDto {
-  @ApiProperty({
-    example: 'Pollo al curry con arroz',
-    description: 'Nombre único (sin distinguir mayúsculas)',
-  })
+export class CreateRecipeInput {
   @Transform(trim)
   @IsString()
   @MinLength(2)
@@ -35,11 +30,6 @@ export class CreateRecipeDto {
   @Field(() => String)
   name: string;
 
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    example: 'Pollo en salsa de curry con arroz blanco.',
-  })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -47,47 +37,30 @@ export class CreateRecipeDto {
   @Field(() => String, { nullable: true })
   description?: string | null;
 
-  @ApiProperty({
-    example: 25,
-    description: 'Tiempo de preparación en minutos (1 a 600)',
-  })
   @IsInt()
   @Min(1)
   @Max(600)
   @Field(() => Int)
   prepTimeMinutes: number;
 
-  @ApiProperty({
-    example: 2,
-    description: 'Porciones que rinde la receta completa (1 a 50)',
-  })
   @IsInt()
   @Min(1)
   @Max(50)
   @Field(() => Int)
   servingSize: number;
 
-  @ApiProperty({
-    example: '0b6f2a1e-6f0c-4d63-9a43-3f0f5b1f2c7d',
-    description: 'Id de la categoría',
-  })
   @IsUUID()
   @Field(() => ID)
   categoryId: string;
 
-  @ApiProperty({
-    type: [RecipeIngredientLineDto],
-    description:
-      'Al menos un ingrediente; un mismo ingrediente no puede repetirse',
-  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
-  @ArrayUnique((line: RecipeIngredientLineDto) => line?.ingredientId, {
+  @ArrayUnique((line: RecipeIngredientInput) => line?.ingredientId, {
     message: 'Un ingrediente no puede repetirse en la misma receta',
   })
   @ValidateNested({ each: true })
-  @Type(() => RecipeIngredientLineDto)
-  @Field(() => [RecipeIngredientLineDto])
-  ingredients: RecipeIngredientLineDto[];
+  @Type(() => RecipeIngredientInput)
+  @Field(() => [RecipeIngredientInput])
+  ingredients: RecipeIngredientInput[];
 }

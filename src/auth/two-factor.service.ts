@@ -27,7 +27,11 @@ export class TwoFactorService {
     const secret = generateSecret();
     await this.usersService.saveTwoFASecret(user.id, secret);
 
-    const otpauthUrl = generateURI({ issuer: ISSUER, label: user.email, secret });
+    const otpauthUrl = generateURI({
+      issuer: ISSUER,
+      label: user.email,
+      secret,
+    });
     const qrCode = await QRCode.toDataURL(otpauthUrl);
 
     // secret se devuelve por si el usuario no puede escanear el QR y lo escribe a mano
@@ -42,7 +46,9 @@ export class TwoFactorService {
       throw new ConflictException('El 2FA ya está activo');
     }
     if (!user.twoFASecret) {
-      throw new BadRequestException('Primero llama a POST /auth/2fa/enable');
+      throw new BadRequestException(
+        'Primero ejecuta la mutación enableTwoFactor',
+      );
     }
 
     if (!(await this.isCodeValid(user.twoFASecret, code))) {

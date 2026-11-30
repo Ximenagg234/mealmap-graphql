@@ -31,7 +31,11 @@ const buildCatalog = (): PlanRecipe[] => [
   ...[
     400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050,
   ].map((kcal, i) =>
-    buildRecipe(`m${kcal}`, ['Alto en proteína', 'Vegetariano', 'Rápido'][i % 3], kcal),
+    buildRecipe(
+      `m${kcal}`,
+      ['Alto en proteína', 'Vegetariano', 'Rápido'][i % 3],
+      kcal,
+    ),
   ),
 ];
 
@@ -43,7 +47,9 @@ describe('generateWeeklyPlan', () => {
 
     expect(plan).toHaveLength(28);
     for (let day = 1; day <= 7; day++) {
-      const meals = plan.filter((m) => m.dayOfWeek === day).map((m) => m.mealType);
+      const meals = plan
+        .filter((m) => m.dayOfWeek === day)
+        .map((m) => m.mealType);
       expect(meals).toEqual([
         MealType.BREAKFAST,
         MealType.LUNCH,
@@ -55,13 +61,15 @@ describe('generateWeeklyPlan', () => {
 
   it('usa recetas de Desayuno solo en el desayuno y de Snack solo en el snack', () => {
     const catalog = buildCatalog();
-    const categoryOf = (id: string) => catalog.find((r) => r.id === id)!.category;
+    const categoryOf = (id: string) =>
+      catalog.find((r) => r.id === id)!.category;
 
     const plan = generateWeeklyPlan(catalog, goals);
 
     for (const meal of plan) {
       const category = categoryOf(meal.recipeId);
-      if (meal.mealType === MealType.BREAKFAST) expect(category).toBe('Desayuno');
+      if (meal.mealType === MealType.BREAKFAST)
+        expect(category).toBe('Desayuno');
       else if (meal.mealType === MealType.SNACK) expect(category).toBe('Snack');
       else expect(['Desayuno', 'Snack']).not.toContain(category);
     }
@@ -71,7 +79,9 @@ describe('generateWeeklyPlan', () => {
     const plan = generateWeeklyPlan(buildCatalog(), goals);
 
     for (let day = 1; day <= 7; day++) {
-      const ids = plan.filter((m) => m.dayOfWeek === day).map((m) => m.recipeId);
+      const ids = plan
+        .filter((m) => m.dayOfWeek === day)
+        .map((m) => m.recipeId);
       expect(new Set(ids).size).toBe(ids.length);
     }
   });
@@ -93,8 +103,13 @@ describe('generateWeeklyPlan', () => {
     for (let day = 1; day <= 7; day++) {
       const total = plan
         .filter((m) => m.dayOfWeek === day)
-        .reduce((sum, m) => sum + catalog.find((r) => r.id === m.recipeId)!.calories, 0);
-      expect(Math.abs(total - goals.calories) / goals.calories).toBeLessThanOrEqual(0.1);
+        .reduce(
+          (sum, m) => sum + catalog.find((r) => r.id === m.recipeId)!.calories,
+          0,
+        );
+      expect(
+        Math.abs(total - goals.calories) / goals.calories,
+      ).toBeLessThanOrEqual(0.1);
     }
   });
 

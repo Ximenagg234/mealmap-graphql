@@ -5,7 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
 import { PaginationInput } from '../common/dto/pagination.input.js';
 import { CreateUserInput } from './dto/create-user.input.js';
-import { UpdateMacrosDto } from './dto/update-macros.dto.js';
+import { UpdateMacrosInput } from './dto/update-macros.input.js';
 import { UpdateUserInput } from './dto/update-user.input.js';
 import { Role } from './enums/role.enum.js';
 import { MacrosType } from './types/macros.type.js';
@@ -73,7 +73,7 @@ export class UsersResolver {
   @Auth()
   updateMyMacros(
     @CurrentUser() user: AuthenticatedUser,
-    @Args('updateMacrosInput') input: UpdateMacrosDto,
+    @Args('updateMacrosInput') input: UpdateMacrosInput,
   ): Promise<MacrosType> {
     return this.usersService.updateMacros(user.id, input);
   }

@@ -1,5 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
+import { Role } from '../users/enums/role.enum.js';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
@@ -18,6 +20,8 @@ const WEEK_START = '2026-10-05';
 describe('MealPlanService', () => {
   let service: MealPlanService;
 
+  const actor = { id: 'user-1', role: Role.USER } as AuthenticatedUser;
+
   const manager = {
     delete: vi.fn(),
     create: vi.fn(),
@@ -25,6 +29,7 @@ describe('MealPlanService', () => {
   };
   const plans = {
     findOneBy: vi.fn(),
+    findOne: vi.fn(),
     manager: { transaction: vi.fn() },
   };
   const entries = { find: vi.fn() };
@@ -42,7 +47,11 @@ describe('MealPlanService', () => {
       ...overrides,
     }) as User;
 
-  const buildRecipe = (id: string, category: string, calories: number): Recipe =>
+  const buildRecipe = (
+    id: string,
+    category: string,
+    calories: number,
+  ): Recipe =>
     ({
       id,
       name: `Receta ${id}`,
@@ -75,6 +84,13 @@ describe('MealPlanService', () => {
     manager.save.mockImplementation((data: object | object[]) =>
       Array.isArray(data) ? data : { ...data, id: 'plan-1' },
     );
+    plans.findOne.mockResolvedValue({
+      id: 'plan-1',
+      userId: 'user-1',
+      weekStartDate: WEEK_START,
+      user: { id: 'user-1' },
+      entries: [],
+    });
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -101,35 +117,42 @@ describe('MealPlanService', () => {
     it('lanza NotFound si el usuario no existe', async () => {
       usersService.findById.mockResolvedValue(null);
 
-      await expect(service.generate('user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.generateFor(actor)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
-    it.each(['dailyCalories', 'dailyProtein', 'dailyCarbs', 'dailyFat'] as const)(
-      'lanza BadRequest si falta la meta %s',
-      async (field) => {
-        usersService.findById.mockResolvedValue(buildUser({ [field]: null }));
+    it.each([
+      'dailyCalories',
+      'dailyProtein',
+      'dailyCarbs',
+      'dailyFat',
+    ] as const)('lanza BadRequest si falta la meta %s', async (field) => {
+      usersService.findById.mockResolvedValue(buildUser({ [field]: null }));
 
-        await expect(service.generate('user-1')).rejects.toThrow(
-          BadRequestException,
-        );
-        expect(recipes.find).not.toHaveBeenCalled();
-      },
-    );
+      await expect(service.generateFor(actor)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(recipes.find).not.toHaveBeenCalled();
+    });
 
     it('acepta una meta en 0 (no es lo mismo que no configurarla)', async () => {
       usersService.findById.mockResolvedValue(buildUser({ dailyFat: 0 }));
       recipes.find.mockResolvedValue(catalog());
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
+      plans.findOneBy.mockResolvedValue({
+        id: 'plan-1',
+        weekStartDate: WEEK_START,
+      });
       entries.find.mockResolvedValue([]);
 
-      await expect(service.generate('user-1')).resolves.toBeDefined();
+      await expect(service.generateFor(actor)).resolves.toBeDefined();
     });
 
     it('lanza BadRequest si el catálogo no tiene recetas', async () => {
       usersService.findById.mockResolvedValue(buildUser());
       recipes.find.mockResolvedValue([]);
 
-      await expect(service.generate('user-1')).rejects.toThrow(
+      await expect(service.generateFor(actor)).rejects.toThrow(
         BadRequestException,
       );
       expect(plans.manager.transaction).not.toHaveBeenCalled();
@@ -138,10 +161,13 @@ describe('MealPlanService', () => {
     it('reemplaza el plan de la semana y guarda 28 comidas', async () => {
       usersService.findById.mockResolvedValue(buildUser());
       recipes.find.mockResolvedValue(catalog());
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
+      plans.findOneBy.mockResolvedValue({
+        id: 'plan-1',
+        weekStartDate: WEEK_START,
+      });
       entries.find.mockResolvedValue([]);
 
-      const result = await service.generate('user-1');
+      const result = await service.generateFor(actor);
 
       // Borra el plan anterior de esa semana antes de crear el nuevo
       expect(manager.delete).toHaveBeenCalledWith(MealPlan, {
@@ -166,66 +192,26 @@ describe('MealPlanService', () => {
     it('usa las categorías para elegir recetas: Desayuno en el desayuno y Snack en el snack', async () => {
       usersService.findById.mockResolvedValue(buildUser());
       recipes.find.mockResolvedValue(catalog());
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
+      plans.findOneBy.mockResolvedValue({
+        id: 'plan-1',
+        weekStartDate: WEEK_START,
+      });
       entries.find.mockResolvedValue([]);
 
-      await service.generate('user-1');
+      await service.generateFor(actor);
 
       const savedEntries = manager.save.mock.calls[1][0] as {
         mealType: MealType;
         recipeId: string;
       }[];
       const idsOf = (type: MealType) =>
-        new Set(savedEntries.filter((e) => e.mealType === type).map((e) => e.recipeId));
+        new Set(
+          savedEntries
+            .filter((e) => e.mealType === type)
+            .map((e) => e.recipeId),
+        );
       expect(idsOf(MealType.BREAKFAST)).toEqual(new Set(['b1']));
       expect(idsOf(MealType.SNACK)).toEqual(new Set(['s1']));
-    });
-  });
-
-  describe('getCurrentPlan', () => {
-    it('lanza NotFound si no hay plan para la semana actual', async () => {
-      plans.findOneBy.mockResolvedValue(null);
-
-      await expect(service.getCurrentPlan('user-1')).rejects.toThrow(
-        NotFoundException,
-      );
-      expect(plans.findOneBy).toHaveBeenCalledWith({
-        userId: 'user-1',
-        weekStartDate: WEEK_START,
-      });
-    });
-
-    it('agrupa por día, ordena las comidas y suma los macros de cada día', async () => {
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
-      // Llegan desordenadas a propósito
-      entries.find.mockResolvedValue([
-        { dayOfWeek: 1, mealType: MealType.SNACK, recipe: buildRecipe('s1', 'Snack', 200) },
-        { dayOfWeek: 1, mealType: MealType.BREAKFAST, recipe: buildRecipe('b1', 'Desayuno', 450) },
-        { dayOfWeek: 3, mealType: MealType.LUNCH, recipe: buildRecipe('m1', 'Rápido', 600) },
-      ]);
-
-      const plan = await service.getCurrentPlan('user-1');
-
-      expect(plan.weekStartDate).toBe(WEEK_START);
-      expect(plan.days).toHaveLength(7);
-      expect(plan.days.map((d) => d.dayOfWeek)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-
-      expect(plan.days[0].meals.map((m) => m.mealType)).toEqual([
-        MealType.BREAKFAST,
-        MealType.SNACK,
-      ]);
-      expect(plan.days[0].totals.calories).toBe(650);
-      expect(plan.days[2].meals).toHaveLength(1);
-    });
-
-    it('los días sin comidas quedan vacíos y con totales en 0', async () => {
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
-      entries.find.mockResolvedValue([]);
-
-      const plan = await service.getCurrentPlan('user-1');
-
-      expect(plan.days[1].meals).toEqual([]);
-      expect(plan.days[1].totals).toEqual({ calories: 0, protein: 0, carbs: 0, fat: 0 });
     });
   });
 
@@ -239,7 +225,10 @@ describe('MealPlanService', () => {
     });
 
     it('divide la receta entre sus porciones y suma lo de todas las comidas', async () => {
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
+      plans.findOneBy.mockResolvedValue({
+        id: 'plan-1',
+        weekStartDate: WEEK_START,
+      });
       // r1 rinde 4 porciones y sale dos veces en el plan; r2 rinde 1 porción
       entries.find.mockResolvedValue([
         { recipeId: 'r1', recipe: { servingSize: 4 } },
@@ -248,9 +237,27 @@ describe('MealPlanService', () => {
       ]);
       const arroz = { name: 'Arroz blanco' };
       recipeIngredients.find.mockResolvedValue([
-        { recipeId: 'r1', ingredientId: 'i1', ingredient: arroz, unit: Unit.GRAMS, quantity: 600 },
-        { recipeId: 'r2', ingredientId: 'i1', ingredient: arroz, unit: Unit.GRAMS, quantity: 100 },
-        { recipeId: 'r2', ingredientId: 'i2', ingredient: { name: 'Huevo' }, unit: Unit.UNIT, quantity: 2 },
+        {
+          recipeId: 'r1',
+          ingredientId: 'i1',
+          ingredient: arroz,
+          unit: Unit.GRAMS,
+          quantity: 600,
+        },
+        {
+          recipeId: 'r2',
+          ingredientId: 'i1',
+          ingredient: arroz,
+          unit: Unit.GRAMS,
+          quantity: 100,
+        },
+        {
+          recipeId: 'r2',
+          ingredientId: 'i2',
+          ingredient: { name: 'Huevo' },
+          unit: Unit.UNIT,
+          quantity: 2,
+        },
       ]);
 
       const { weekStartDate, items } = await service.getShoppingList('user-1');
@@ -270,7 +277,10 @@ describe('MealPlanService', () => {
     });
 
     it('consulta los ingredientes una sola vez aunque se repitan recetas', async () => {
-      plans.findOneBy.mockResolvedValue({ id: 'plan-1', weekStartDate: WEEK_START });
+      plans.findOneBy.mockResolvedValue({
+        id: 'plan-1',
+        weekStartDate: WEEK_START,
+      });
       entries.find.mockResolvedValue([
         { recipeId: 'r1', recipe: { servingSize: 1 } },
         { recipeId: 'r1', recipe: { servingSize: 1 } },

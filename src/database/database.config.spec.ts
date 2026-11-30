@@ -37,7 +37,9 @@ describe('buildDatabaseOptions', () => {
     it('usa DATABASE_URL cuando existe, aunque haya variables DB_*', () => {
       const url = 'postgresql://user:pass@dpg-abc.render.com:5432/mealmap_prod';
 
-      const options = buildDatabaseOptions(env({ ...separateVars, DATABASE_URL: url }));
+      const options = buildDatabaseOptions(
+        env({ ...separateVars, DATABASE_URL: url }),
+      );
 
       expect(options).toMatchObject({ type: 'postgres', url });
       expect(options).not.toHaveProperty('host');
@@ -50,13 +52,17 @@ describe('buildDatabaseOptions', () => {
     });
 
     it('se activa con DB_SSL=true', () => {
-      const options = buildDatabaseOptions(env({ ...separateVars, DB_SSL: 'true' }));
+      const options = buildDatabaseOptions(
+        env({ ...separateVars, DB_SSL: 'true' }),
+      );
 
       expect(options.ssl).toEqual({ rejectUnauthorized: false });
     });
 
     it('cualquier otro valor de DB_SSL lo deja desactivado', () => {
-      expect(buildDatabaseOptions(env({ ...separateVars, DB_SSL: 'false' })).ssl).toBe(false);
+      expect(
+        buildDatabaseOptions(env({ ...separateVars, DB_SSL: 'false' })).ssl,
+      ).toBe(false);
     });
   });
 
@@ -64,7 +70,9 @@ describe('buildDatabaseOptions', () => {
     it.each(['development', 'test', undefined])(
       'en %s se crea con synchronize y no corre migraciones',
       (nodeEnv) => {
-        const values = nodeEnv ? { ...separateVars, NODE_ENV: nodeEnv } : separateVars;
+        const values = nodeEnv
+          ? { ...separateVars, NODE_ENV: nodeEnv }
+          : separateVars;
 
         const options = buildDatabaseOptions(env(values));
 
@@ -74,7 +82,9 @@ describe('buildDatabaseOptions', () => {
     );
 
     it('en producción NO usa synchronize y corre las migraciones al arrancar', () => {
-      const options = buildDatabaseOptions(env({ ...separateVars, NODE_ENV: 'production' }));
+      const options = buildDatabaseOptions(
+        env({ ...separateVars, NODE_ENV: 'production' }),
+      );
 
       expect(options.synchronize).toBe(false);
       expect(options.migrationsRun).toBe(true);

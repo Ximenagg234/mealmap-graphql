@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import bcrypt from 'bcryptjs';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { Category } from '../categories/entities/category.entity.js';
 import { Ingredient } from '../ingredients/entities/ingredient.entity.js';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
+import { hashPassword } from '../common/security/password.js';
 import { computeMacrosPerServing } from '../recipes/recipe-macros.js';
 import { User } from '../users/entities/user.entity.js';
 import { Role } from '../users/enums/role.enum.js';
@@ -25,8 +25,6 @@ export interface SeedSummary {
   admin: Counter;
 }
 
-const BCRYPT_ROUNDS = 10;
-
 @Injectable()
 export class SeedService {
   constructor(
@@ -34,14 +32,29 @@ export class SeedService {
     private readonly config: ConfigService,
   ) {}
 
-  // Idempotente: crea solo lo que no existe y nunca sobrescribe datos existentes.
-  async run(): Promise<SeedSummary> {
-    const adminEmail = this.config
+  // Crea el superadmin de ADMIN_EMAIL si todavía no existe; devuelve si lo creó
+  async ensureSuperadmin(
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<boolean> {
+    const email = this.config
       .getOrThrow<string>('ADMIN_EMAIL')
       .trim()
       .toLowerCase();
-    const adminPassword = this.config.getOrThrow<string>('ADMIN_PASSWORD');
+    const password = this.config.getOrThrow<string>('ADMIN_PASSWORD');
 
+    if (await manager.existsBy(User, { email })) return false;
+    await manager.save(
+      manager.create(User, {
+        email,
+        password: await hashPassword(password),
+        role: Role.SUPERADMIN,
+      }),
+    );
+    return true;
+  }
+
+  // Idempotente: crea solo lo que no existe y nunca sobrescribe datos existentes.
+  async run(): Promise<SeedSummary> {
     return this.dataSource.transaction(async (manager) => {
       const summary: SeedSummary = {
         categories: { created: 0, skipped: 0 },
@@ -125,26 +138,15 @@ export class SeedService {
         summary.recipes.created++;
       }
 
-      // Usuario administrador
-      if (await manager.existsBy(User, { email: adminEmail })) {
-        summary.admin.skipped++;
-      } else {
-        await manager.save(
-          manager.create(User, {
-            email: adminEmail,
-            password: await bcrypt.hash(adminPassword, BCRYPT_ROUNDS),
-            role: Role.SUPERADMIN,
-          }),
-        );
-        summary.admin.created++;
-      }
+      if (await this.ensureSuperadmin(manager)) summary.admin.created++;
+      else summary.admin.skipped++;
 
       return summary;
     });
   }
 
   // Macros por porción con los valores del archivo del seed (no con los de la base,
-  // para que el resultado no dependa de cambios hechos después por un ADMIN)
+  // para que el resultado no dependa de cambios hechos después por un superadmin)
   private macrosOf(
     recipe: RecipeSeed,
     seedByIngredient: Map<string, IngredientSeed>,
