@@ -1,18 +1,28 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { PaginationInput } from '../common/dto/pagination.input.js';
+import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
+import { hashPassword } from '../common/security/password.js';
+import { CreateUserInput } from './dto/create-user.input.js';
+import { UpdateUserInput } from './dto/update-user.input.js';
 import { MacrosResponseDto } from './dto/macros-response.dto.js';
 import { UpdateMacrosDto } from './dto/update-macros.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
 import { User } from './entities/user.entity.js';
 import { Role } from './enums/role.enum.js';
 
+const EMAIL_TAKEN = 'El email ya está registrado';
+
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     @InjectRepository(User) private readonly usersRepository: Repository<User>,
   ) {}
@@ -76,10 +86,7 @@ export class UsersService {
     id: string,
     role: Role,
   ): Promise<UserResponseDto> {
-    // Si el admin pudiera quitarse el rol, el sistema podría quedarse sin administradores
-    if (id === adminId) {
-      throw new BadRequestException('No puedes cambiar tu propio rol');
-    }
+    this.assertNotSelf(adminId, id, 'No puedes cambiar tu propio rol');
     const user = await this.usersRepository.findOneBy({ id });
     if (!user) throw new NotFoundException('Usuario no encontrado');
 
@@ -87,6 +94,69 @@ export class UsersService {
       await this.usersRepository.update(id, { role });
     }
     return toUserResponse({ ...user, role });
+  }
+
+  async findPage({
+    limit = 10,
+    skip = 0,
+  }: PaginationInput): Promise<UserResponseDto[]> {
+    const users = await this.usersRepository.find({
+      order: { createdAt: 'ASC', email: 'ASC' },
+      take: limit,
+      skip,
+    });
+    return users.map(toUserResponse);
+  }
+
+  async createByAdmin(input: CreateUserInput): Promise<UserResponseDto> {
+    const password = await hashPassword(input.password);
+    const user = await conflictOnUniqueViolation(
+      () =>
+        this.create({
+          email: input.email,
+          password,
+          role: input.role ?? Role.USER,
+        }),
+      EMAIL_TAKEN,
+    );
+    this.logger.log(`Usuario creado: ${user.id}`);
+    return this.findPublicById(user.id);
+  }
+
+  async updateByAdmin(
+    adminId: string,
+    input: UpdateUserInput,
+  ): Promise<UserResponseDto> {
+    const { id, email, password, role } = input;
+    const current = await this.findPublicById(id);
+    if (role && role !== current.role)
+      this.assertNotSelf(adminId, id, 'No puedes cambiar tu propio rol');
+
+    const changes: Partial<User> = {};
+    if (email) changes.email = email;
+    if (role) changes.role = role;
+    if (password) changes.password = await hashPassword(password);
+
+    if (Object.keys(changes).length > 0) {
+      await conflictOnUniqueViolation(
+        () => this.usersRepository.update(id, changes),
+        EMAIL_TAKEN,
+      );
+    }
+    return this.findPublicById(id);
+  }
+
+  // Los planes y la nevera del usuario se borran en cascada
+  async remove(adminId: string, id: string): Promise<void> {
+    this.assertNotSelf(adminId, id, 'No puedes eliminar tu propia cuenta');
+    const { affected } = await this.usersRepository.delete(id);
+    if (!affected) throw new NotFoundException('Usuario no encontrado');
+    this.logger.log(`Usuario eliminado: ${id}`);
+  }
+
+  // Impide que el sistema se quede sin superadministradores
+  private assertNotSelf(adminId: string, id: string, message: string): void {
+    if (adminId === id) throw new BadRequestException(message);
   }
 
   async findPublicById(id: string): Promise<UserResponseDto> {
@@ -103,7 +173,9 @@ export class UsersService {
     return this.usersRepository.findOneBy({ id });
   }
 
-  create(data: Pick<User, 'email' | 'password'>): Promise<User> {
+  create(
+    data: Pick<User, 'email' | 'password'> & { role?: Role },
+  ): Promise<User> {
     return this.usersRepository.save(this.usersRepository.create(data));
   }
 }

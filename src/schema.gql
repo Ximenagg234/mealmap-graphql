@@ -7,6 +7,12 @@ type AuthResponse {
   accessToken: String!
 }
 
+input CreateUserInput {
+  email: String!
+  password: String!
+  role: Role
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -18,21 +24,41 @@ input LoginInput {
   totpCode: String
 }
 
+type Macros {
+  dailyCalories: Int
+  dailyCarbs: Int
+  dailyFat: Int
+  dailyProtein: Int
+}
+
 type Mutation {
+  createUser(createUserInput: CreateUserInput!): User!
   enableTwoFactor: TwoFactorSetup!
   login(loginInput: LoginInput!): AuthResponse!
   logout: Boolean!
+  removeUser(id: ID!): Boolean!
   signup(signupInput: SignupInput!): User!
+  updateMyMacros(updateMacrosInput: UpdateMacrosInput!): Macros!
+  updateUser(updateUserInput: UpdateUserInput!): User!
+  updateUserRole(id: ID!, role: Role!): User!
   verifyTwoFactor(verifyTwoFactorInput: VerifyTwoFactorInput!): Boolean!
+}
+
+input PaginationInput {
+  """Máximo 100"""
+  limit: Int = 10
+  skip: Int = 0
 }
 
 type Query {
   me: User!
+  user(id: ID!): User!
+  users(paginationInput: PaginationInput): [User!]!
 }
 
 """Roles de la aplicación"""
 enum Role {
-  ADMIN
+  SUPERADMIN
   USER
 }
 
@@ -49,6 +75,20 @@ type TwoFactorSetup {
 
   """Clave para escribirla a mano si no se puede escanear el QR"""
   secret: String!
+}
+
+input UpdateMacrosInput {
+  dailyCalories: Int
+  dailyCarbs: Int
+  dailyFat: Int
+  dailyProtein: Int
+}
+
+input UpdateUserInput {
+  email: String
+  id: ID!
+  password: String
+  role: Role
 }
 
 type User {
