@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { PaginationInput } from '../common/dto/pagination.input.js';
 import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
 import { ensureNameIsFree } from '../common/database/unique-name.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
@@ -22,8 +23,8 @@ export class CategoriesService {
     @InjectRepository(Recipe) private readonly recipes: Repository<Recipe>,
   ) {}
 
-  findAll(): Promise<Category[]> {
-    return this.categories.find({ order: { name: 'ASC' } });
+  findAll(page?: PaginationInput): Promise<Category[]> {
+    return this.categories.find({ order: { name: 'ASC' }, take: page?.limit, skip: page?.skip });
   }
 
   async findOne(id: string): Promise<Category> {

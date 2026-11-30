@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, ILike, Raw, Repository } from 'typeorm';
 import { escapeLike } from '../common/database/escape-like.js';
+import { PaginationInput } from '../common/dto/pagination.input.js';
 import { conflictOnUniqueViolation } from '../common/database/pg-errors.js';
 import { ensureNameIsFree } from '../common/database/unique-name.js';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
@@ -39,10 +40,12 @@ export class IngredientsService {
     private readonly recipeIngredients: Repository<RecipeIngredient>,
   ) {}
 
-  findAll(search?: string): Promise<Ingredient[]> {
+  findAll(search?: string, page?: PaginationInput): Promise<Ingredient[]> {
     return this.ingredients.find({
       where: search ? { name: ILike(`%${escapeLike(search)}%`) } : {},
       order: { name: 'ASC' },
+      take: page?.limit,
+      skip: page?.skip,
     });
   }
 

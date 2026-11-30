@@ -1,3 +1,4 @@
+import { Field, Float, InputType } from '@nestjs/graphql';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -15,6 +16,7 @@ import {
 const MAX_PER_100G = 900;
 const MAX_GRAMS_PER_UNIT = 5000;
 
+@InputType('CreateIngredientInput')
 export class CreateIngredientDto {
   @ApiProperty({
     example: 'Quinua',
@@ -26,6 +28,7 @@ export class CreateIngredientDto {
   @IsString()
   @MinLength(2)
   @MaxLength(80)
+  @Field(() => String)
   name: string;
 
   @ApiProperty({
@@ -35,6 +38,7 @@ export class CreateIngredientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(MAX_PER_100G)
+  @Field(() => Float)
   caloriesPer100g: number;
 
   @ApiProperty({
@@ -44,6 +48,7 @@ export class CreateIngredientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(MAX_PER_100G)
+  @Field(() => Float)
   proteinPer100g: number;
 
   @ApiProperty({
@@ -53,6 +58,7 @@ export class CreateIngredientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(MAX_PER_100G)
+  @Field(() => Float)
   carbsPer100g: number;
 
   @ApiProperty({
@@ -62,6 +68,7 @@ export class CreateIngredientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(MAX_PER_100G)
+  @Field(() => Float)
   fatPer100g: number;
 
   @ApiPropertyOptional({
@@ -75,5 +82,6 @@ export class CreateIngredientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
   @Max(MAX_GRAMS_PER_UNIT)
+  @Field(() => Float, { nullable: true })
   gramsPerUnit?: number | null;
 }

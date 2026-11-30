@@ -1,7 +1,9 @@
+import { Field, InputType } from '@nestjs/graphql';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsString, MaxLength, MinLength } from 'class-validator';
 
+@InputType('CreateCategoryInput')
 export class CreateCategoryDto {
   @ApiProperty({
     example: 'Alto en proteína',
@@ -13,5 +15,6 @@ export class CreateCategoryDto {
   @IsString()
   @MinLength(2)
   @MaxLength(60)
+  @Field(() => String)
   name: string;
 }
