@@ -24,6 +24,13 @@ input LoginInput {
   totpCode: String
 }
 
+type MacroTotals {
+  calories: Float!
+  carbs: Float!
+  fat: Float!
+  protein: Float!
+}
+
 type Macros {
   dailyCalories: Int
   dailyCarbs: Int
@@ -31,13 +38,40 @@ type Macros {
   dailyProtein: Int
 }
 
+type Meal {
+  """Se usa para cambiar la receta de esta comida"""
+  id: ID!
+  mealType: MealType!
+  recipe: Recipe!
+}
+
+type MealPlan {
+  createdAt: DateTime!
+  days: [PlanDay!]!
+  id: ID!
+  owner: User!
+
+  """Lunes de la semana (YYYY-MM-DD)"""
+  weekStartDate: String!
+}
+
+enum MealType {
+  BREAKFAST
+  DINNER
+  LUNCH
+  SNACK
+}
+
 type Mutation {
   createUser(createUserInput: CreateUserInput!): User!
   enableTwoFactor: TwoFactorSetup!
+  generateMealPlan(userId: ID): MealPlan!
   login(loginInput: LoginInput!): AuthResponse!
   logout: Boolean!
+  removeMealPlan(id: ID!): Boolean!
   removeUser(id: ID!): Boolean!
   signup(signupInput: SignupInput!): User!
+  updateMealPlanEntry(updateMealPlanEntryInput: UpdateMealPlanEntryInput!): MealPlan!
   updateMyMacros(updateMacrosInput: UpdateMacrosInput!): Macros!
   updateUser(updateUserInput: UpdateUserInput!): User!
   updateUserRole(id: ID!, role: Role!): User!
@@ -50,16 +84,57 @@ input PaginationInput {
   skip: Int = 0
 }
 
+type PlanDay {
+  """1 = lunes, 7 = domingo"""
+  dayOfWeek: Int!
+  meals: [Meal!]!
+  totals: MacroTotals!
+}
+
 type Query {
+  currentMealPlan: MealPlan!
   me: User!
+  mealPlan(id: ID!): MealPlan!
+  mealPlans(paginationInput: PaginationInput, userId: ID): [MealPlan!]!
+  shoppingList(mealPlanId: ID): ShoppingList!
   user(id: ID!): User!
   users(paginationInput: PaginationInput): [User!]!
+}
+
+type Recipe {
+  """Calorías por porción"""
+  calories: Float!
+  carbs: Float!
+  description: String
+  fat: Float!
+  id: ID!
+  name: String!
+  prepTimeMinutes: Int!
+  protein: Float!
+
+  """Porciones que rinde la receta completa"""
+  servingSize: Int!
 }
 
 """Roles de la aplicación"""
 enum Role {
   SUPERADMIN
   USER
+}
+
+type ShoppingItem {
+  ingredientId: ID!
+
+  """Texto listo para mostrar"""
+  label: String!
+  name: String!
+  quantity: Int!
+  unit: Unit!
+}
+
+type ShoppingList {
+  items: [ShoppingItem!]!
+  weekStartDate: String!
 }
 
 input SignupInput {
@@ -77,11 +152,22 @@ type TwoFactorSetup {
   secret: String!
 }
 
+enum Unit {
+  GRAMS
+  MILLILITERS
+  UNIT
+}
+
 input UpdateMacrosInput {
   dailyCalories: Int
   dailyCarbs: Int
   dailyFat: Int
   dailyProtein: Int
+}
+
+input UpdateMealPlanEntryInput {
+  entryId: ID!
+  recipeId: ID!
 }
 
 input UpdateUserInput {

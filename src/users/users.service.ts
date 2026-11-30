@@ -181,7 +181,7 @@ export class UsersService {
 }
 
 // Arma la respuesta campo por campo para no exponer password, twoFASecret ni las metas
-function toUserResponse(user: User): UserResponseDto {
+export function toUserResponse(user: User): UserResponseDto {
   return {
     id: user.id,
     email: user.email,

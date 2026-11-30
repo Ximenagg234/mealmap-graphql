@@ -5,6 +5,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { Recipe } from '../../recipes/entities/recipe.entity.js';
 import { MealType } from '../enums/meal-type.enum.js';
@@ -20,9 +21,9 @@ export class MealPlanEntry {
   mealPlanId: string;
 
   // Al borrar el plan se borran sus entradas
-  @ManyToOne(() => MealPlan, { nullable: false, onDelete: 'CASCADE' })
+  @ManyToOne(() => MealPlan, (plan) => plan.entries, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'mealPlanId' })
-  mealPlan: MealPlan;
+  mealPlan: Relation<MealPlan>;
 
   @Column()
   recipeId: string;

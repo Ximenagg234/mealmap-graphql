@@ -1,12 +1,20 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.js';
 import { Recipe } from '../recipes/entities/recipe.entity.js';
+import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
+import { assertOwnerOrSuperadmin } from '../common/auth/assert-owner.js';
+import { PaginationInput } from '../common/dto/pagination.input.js';
+import { Role } from '../users/enums/role.enum.js';
+import { toUserResponse } from '../users/users.service.js';
+import { UpdateMealPlanEntryInput } from './dto/update-meal-plan-entry.input.js';
+import type { MealPlanView } from './types/meal-plan.type.js';
 import { UsersService } from '../users/users.service.js';
 import {
   ShoppingListResponse,
@@ -14,17 +22,28 @@ import {
 } from './dto/meal-plan-response.dto.js';
 import { MealPlanEntry } from './entities/meal-plan-entry.entity.js';
 import { MealPlan } from './entities/meal-plan.entity.js';
-import { MealType } from './enums/meal-type.enum.js';
+import { buildDays } from './plan-days.js';
 import { generateWeeklyPlan, MacroGoals } from './meal-plan-generator.js';
 import { buildShoppingList, ShoppingLine } from './shopping-list.js';
 import { currentWeekStart } from './week.util.js';
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
-// Orden en que se muestran las comidas de un día (orden de declaración del enum)
-const MEAL_ORDER = Object.values(MealType);
+const PLAN_RELATIONS = {
+  user: true,
+  entries: { recipe: true },
+} as const;
+
+const toView = (plan: MealPlan): MealPlanView => ({
+  id: plan.id,
+  weekStartDate: plan.weekStartDate,
+  createdAt: plan.createdAt,
+  owner: toUserResponse(plan.user),
+  days: buildDays(plan.entries, (entry) => entry.recipe),
+});
 
 @Injectable()
 export class MealPlanService {
+  private readonly logger = new Logger(MealPlanService.name);
+
   constructor(
     @InjectRepository(MealPlan) private readonly plans: Repository<MealPlan>,
     @InjectRepository(MealPlanEntry)
@@ -79,8 +98,18 @@ export class MealPlanService {
   // Lista de compras de la semana: lo que aporta cada comida del plan (1 porción de cada receta),
   // sumado por ingrediente
   async getShoppingList(userId: string): Promise<ShoppingListResponse> {
-    const plan = await this.findCurrentPlan(userId);
+    return this.shoppingListOf(await this.findCurrentPlan(userId));
+  }
 
+  async getShoppingListFor(
+    actor: AuthenticatedUser,
+    mealPlanId?: string,
+  ): Promise<ShoppingListResponse> {
+    if (!mealPlanId) return this.getShoppingList(actor.id);
+    return this.shoppingListOf(await this.findOwned(actor, mealPlanId));
+  }
+
+  private async shoppingListOf(plan: MealPlan): Promise<ShoppingListResponse> {
     const entries = await this.entries.find({
       where: { mealPlanId: plan.id },
       relations: { recipe: true },
@@ -118,42 +147,94 @@ export class MealPlanService {
       relations: { recipe: true },
     });
 
-    const days = Array.from({ length: 7 }, (_, index) => {
-      const dayOfWeek = index + 1;
-      const meals = entries
-        .filter((entry) => entry.dayOfWeek === dayOfWeek)
-        .sort(
-          (a, b) =>
-            MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType),
-        )
-        .map((entry) => ({
-          mealType: entry.mealType,
-          recipe: {
-            id: entry.recipe.id,
-            name: entry.recipe.name,
-            prepTimeMinutes: entry.recipe.prepTimeMinutes,
-            calories: entry.recipe.calories,
-            protein: entry.recipe.protein,
-            carbs: entry.recipe.carbs,
-            fat: entry.recipe.fat,
-          },
-        }));
-
-      const sum = (macro: keyof MacroGoals) =>
-        round1(meals.reduce((total, meal) => total + meal.recipe[macro], 0));
-      return {
-        dayOfWeek,
-        meals,
-        totals: {
-          calories: sum('calories'),
-          protein: sum('protein'),
-          carbs: sum('carbs'),
-          fat: sum('fat'),
-        },
-      };
-    });
+    // La vista REST no incluye el id de cada comida ni todos los campos de la receta
+    const days = buildDays(entries, ({ recipe }) => ({
+      id: recipe.id,
+      name: recipe.name,
+      prepTimeMinutes: recipe.prepTimeMinutes,
+      calories: recipe.calories,
+      protein: recipe.protein,
+      carbs: recipe.carbs,
+      fat: recipe.fat,
+    })).map((day) => ({
+      ...day,
+      meals: day.meals.map(({ mealType, recipe }) => ({ mealType, recipe })),
+    }));
 
     return { id: plan.id, weekStartDate: plan.weekStartDate, days };
+  }
+
+  // Un usuario regular solo ve sus planes; el superadmin ve todos o filtra por usuario
+  async findPage(
+    actor: AuthenticatedUser,
+    { limit = 10, skip = 0 }: PaginationInput,
+    userId?: string,
+  ): Promise<MealPlanView[]> {
+    if (userId) assertOwnerOrSuperadmin(actor, userId);
+    const ownerId = actor.role === Role.SUPERADMIN ? userId : actor.id;
+
+    const plans = await this.plans.find({
+      where: ownerId ? { userId: ownerId } : {},
+      relations: PLAN_RELATIONS,
+      order: { weekStartDate: 'DESC', createdAt: 'DESC' },
+      take: limit,
+      skip,
+    });
+    return plans.map(toView);
+  }
+
+  async findOne(actor: AuthenticatedUser, id: string): Promise<MealPlanView> {
+    return toView(await this.findOwned(actor, id));
+  }
+
+  async findCurrent(userId: string): Promise<MealPlanView> {
+    const { id } = await this.findCurrentPlan(userId);
+    return toView(await this.findWithRelations(id));
+  }
+
+  async generateFor(actor: AuthenticatedUser, userId = actor.id): Promise<MealPlanView> {
+    assertOwnerOrSuperadmin(actor, userId);
+    const { id } = await this.generate(userId);
+    this.logger.log(`Plan generado: ${id}`);
+    return toView(await this.findWithRelations(id));
+  }
+
+  // Cambia la receta de una comida del plan
+  async updateEntry(
+    actor: AuthenticatedUser,
+    { entryId, recipeId }: UpdateMealPlanEntryInput,
+  ): Promise<MealPlanView> {
+    const entry = await this.entries.findOne({
+      where: { id: entryId },
+      relations: { mealPlan: true },
+    });
+    if (!entry) throw new NotFoundException('Comida no encontrada');
+    assertOwnerOrSuperadmin(actor, entry.mealPlan.userId);
+
+    if (!(await this.recipes.existsBy({ id: recipeId }))) {
+      throw new NotFoundException('Receta no encontrada');
+    }
+    await this.entries.update(entryId, { recipeId });
+    return toView(await this.findWithRelations(entry.mealPlanId));
+  }
+
+  async remove(actor: AuthenticatedUser, id: string): Promise<void> {
+    await this.findOwned(actor, id);
+    await this.plans.delete(id);
+    this.logger.log(`Plan eliminado: ${id}`);
+  }
+
+  private async findOwned(actor: AuthenticatedUser, id: string): Promise<MealPlan> {
+    const plan = await this.findWithRelations(id);
+    assertOwnerOrSuperadmin(actor, plan.userId);
+    return plan;
+  }
+
+  // Carga dueño, comidas y recetas juntos para no consultar una vez por cada fila
+  private async findWithRelations(id: string): Promise<MealPlan> {
+    const plan = await this.plans.findOne({ where: { id }, relations: PLAN_RELATIONS });
+    if (!plan) throw new NotFoundException('Plan no encontrado');
+    return plan;
   }
 
   private async findCurrentPlan(userId: string): Promise<MealPlan> {

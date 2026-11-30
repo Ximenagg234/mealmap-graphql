@@ -7,6 +7,7 @@ import { MealPlanEntry } from './entities/meal-plan-entry.entity.js';
 import { MealPlan } from './entities/meal-plan.entity.js';
 import { MealPlanController } from './meal-plan.controller.js';
 import { MealPlanService } from './meal-plan.service.js';
+import { MealPlanResolver } from './meal-plan.resolver.js';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { MealPlanService } from './meal-plan.service.js';
     UsersModule,
   ],
   controllers: [MealPlanController],
-  providers: [MealPlanService],
+  providers: [MealPlanService, MealPlanResolver],
   exports: [TypeOrmModule, MealPlanService],
 })
 export class MealPlanModule {}
