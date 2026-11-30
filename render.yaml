@@ -1,11 +1,6 @@
-# Blueprint de Render: crea la base de datos PostgreSQL y el servicio web de la API.
+# Blueprint de Render: crea el servicio web de la API. La base PostgreSQL es externa porque el
+# plan gratuito de Render solo admite una base activa.
 # Guía paso a paso: docs/DESPLIEGUE.md
-databases:
-  - name: mealmap-graphql-db
-    plan: free
-    databaseName: mealmap
-    user: mealmap
-
 services:
   - type: web
     name: mealmap-graphql-api
@@ -22,18 +17,18 @@ services:
     autoDeployTrigger: off
     envVars:
       - key: NODE_VERSION
-        value: "24"
+        value: '24'
       - key: NODE_ENV
         value: production
+      # Los valores con "sync: false" se piden al crear el Blueprint (no se guardan en el repo)
       - key: DATABASE_URL
-        fromDatabase:
-          name: mealmap-graphql-db
-          property: connectionString
+        sync: false
+      - key: DB_SSL
+        value: 'true'
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN_SECONDS
-        value: "3600"
-      # Render pide estos valores al crear el Blueprint (no se guardan en el repo)
+        value: '3600'
       - key: SEED_KEY
         sync: false
       - key: ADMIN_EMAIL
