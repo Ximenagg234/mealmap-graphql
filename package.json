@@ -1,7 +1,7 @@
 {
   "name": "mealmap",
   "version": "0.0.1",
-  "description": "",
+  "description": "API GraphQL de planificación de comidas",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
