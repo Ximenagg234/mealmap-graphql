@@ -106,7 +106,7 @@ describe('AuthService', () => {
 
       expect(result).toEqual({ accessToken: 'signed.jwt.token' });
       expect(jwtService.signAsync).toHaveBeenCalledWith(
-        { sub: 'user-1', email: 'ana@example.com', role: Role.USER },
+        { sub: 'user-1', email: 'ana@example.com' },
         { jwtid: expect.any(String) },
       );
     });

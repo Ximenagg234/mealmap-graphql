@@ -85,7 +85,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Asignar el rol de un usuario',
     description:
-      'El superadmin cambia el rol de otro usuario (user o superadmin). Enviar el rol que ya tiene responde 200 sin cambios. El rol se lee del token, así que el cambio aplica desde el siguiente login del usuario.',
+      'El superadmin cambia el rol de otro usuario (user o superadmin). Enviar el rol que ya tiene responde 200 sin cambios. El cambio aplica desde la siguiente petición del usuario.',
   })
   @ApiOkResponse({
     type: UserResponseDto,

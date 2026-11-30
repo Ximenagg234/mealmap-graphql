@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
+import { hashPassword } from '../common/security/password.js';
 import { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -15,8 +16,6 @@ import { RegisterDto } from './dto/register.dto.js';
 import { RevokedToken } from './entities/revoked-token.entity.js';
 import { AuthenticatedUser } from './interfaces/jwt-payload.interface.js';
 import { TwoFactorService } from './two-factor.service.js';
-
-const BCRYPT_ROUNDS = 10;
 
 @Injectable()
 export class AuthService {
@@ -34,7 +33,7 @@ export class AuthService {
       throw new ConflictException('El email ya está registrado');
     }
 
-    const password = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    const password = await hashPassword(dto.password);
     const user = await this.usersService.create({ email: dto.email, password });
 
     return { id: user.id, email: user.email, role: user.role };
@@ -60,7 +59,7 @@ export class AuthService {
       }
     }
 
-    const payload = { sub: user.id, email: user.email, role: user.role };
+    const payload = { sub: user.id, email: user.email };
     const accessToken = await this.jwtService.signAsync(payload, {
       jwtid: randomUUID(),
     });

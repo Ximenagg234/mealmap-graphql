@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { UsersService } from '../../users/users.service.js';
 import { AuthService } from '../auth.service.js';
 import {
   AuthenticatedUser,
@@ -13,6 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     config: ConfigService,
     private readonly authService: AuthService,
+    private readonly usersService: UsersService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -26,10 +28,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (await this.authService.isTokenRevoked(payload.jti)) {
       throw new UnauthorizedException('Sesión cerrada');
     }
+    // Consultar la cuenta hace que un cambio de rol o un borrado surtan efecto de inmediato
+    const user = await this.usersService.findById(payload.sub);
+    if (!user) {
+      throw new UnauthorizedException('La cuenta ya no existe');
+    }
     return {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.role,
+      id: user.id,
+      email: user.email,
+      role: user.role,
       jti: payload.jti,
       exp: payload.exp,
     };

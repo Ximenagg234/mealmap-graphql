@@ -101,7 +101,7 @@ describe('Auth (e2e)', () => {
     it('responde 401 con un token expirado', async () => {
       const jwt = app.get(JwtService);
       const expired = await jwt.signAsync(
-        { sub: 'x', email: credentials.email, role: Role.USER },
+        { sub: 'x', email: credentials.email },
         { jwtid: 'expired-jti', expiresIn: -10 },
       );
 

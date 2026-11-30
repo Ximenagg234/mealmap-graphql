@@ -4,7 +4,6 @@ import { Role } from '../../users/enums/role.enum.js';
 export interface JwtPayload {
   sub: string; // id del usuario
   email: string;
-  role: Role;
   jti: string; // id único del token (para poder revocarlo)
   exp: number; // expiración, en segundos desde epoch
 }

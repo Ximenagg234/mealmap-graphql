@@ -92,7 +92,7 @@ describe('Administración de roles (e2e)', () => {
   });
 
   describe('PATCH /users/:id/role', () => {
-    it('promueve a un USER a ADMIN y aplica desde su siguiente login', async () => {
+    it('promueve a un usuario y el cambio aplica de inmediato', async () => {
       const res = await http()
         .patch(`/users/${anaId}/role`)
         .set(auth(adminToken))
@@ -105,11 +105,8 @@ describe('Administración de roles (e2e)', () => {
       });
       expect(res.body).not.toHaveProperty('password');
 
-      // El token viejo todavía dice USER
-      await http().get('/_probe/admin').set(auth(anaToken)).expect(403);
-
-      const newToken = await login(anaEmail);
-      await http().get('/_probe/admin').set(auth(newToken)).expect(200);
+      // El rol se lee de la base: el token anterior ya tiene el permiso
+      await http().get('/_probe/admin').set(auth(anaToken)).expect(200);
     });
 
     it('enviar el mismo rol responde 200 sin cambios', async () => {
