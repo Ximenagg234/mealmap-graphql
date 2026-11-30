@@ -5,13 +5,14 @@ import { RecipeIngredient } from '../recipes/entities/recipe-ingredient.entity.j
 import { UserIngredient } from './entities/user-ingredient.entity.js';
 import { FridgeController } from './fridge.controller.js';
 import { FridgeService } from './fridge.service.js';
+import { FridgeResolver } from './fridge.resolver.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([UserIngredient, Ingredient, RecipeIngredient]),
   ],
   controllers: [FridgeController],
-  providers: [FridgeService],
+  providers: [FridgeService, FridgeResolver],
   exports: [TypeOrmModule, FridgeService],
 })
 export class FridgeModule {}
