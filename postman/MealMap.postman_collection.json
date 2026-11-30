@@ -398,9 +398,9 @@
                   "  return JSON.parse(CryptoJS.enc.Base64.parse(part).toString(CryptoJS.enc.Utf8));",
                   "}",
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('El token trae rol superadmin', () => {",
+                  "pm.test('El token identifica al usuario', () => {",
                   "  const payload = decodeJwt(pm.response.json().accessToken);",
-                  "  pm.expect(payload.role).to.eql('superadmin');",
+                  "  pm.expect(payload.sub).to.be.a('string');",
                   "});"
                 ]
               }
@@ -4183,7 +4183,7 @@
                 }
               }
             },
-            "description": "El cambio aplica desde el siguiente login del usuario (el rol se lee del token)."
+            "description": "El cambio aplica desde la siguiente petición del usuario."
           },
           "event": [
             {
